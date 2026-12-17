@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0920">
+  <meta name="description" content="Agenda y panel de hábitos personal">
+  <title>Mi 2027</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="iconos/icono-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="iconos/icono-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-title" content="Mi 2027">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <div class="fondo" aria-hidden="true"></div>
+
+  <div class="app">
+    <nav class="menu vidrio" aria-label="Menú principal">
+      <p class="marca">Mi 2027</p>
+      <ul>
+        <li><a href="#hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Hoy</span></a></li>
+        <li><a href="#semana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mi semana</span></a></li>
+        <li><a href="#habitos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span>Hábitos</span></a></li>
+        <li><a href="#notas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8 13h7M8 17h5"/></svg><span>Notas</span></a></li>
+        <li><a href="#metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Metas</span></a></li>
+        <li><a href="#perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span>Perfil</span></a></li>
+      </ul>
+      <button type="button" class="boton boton-suave solo-ancho" data-accion="pantalla">
+        <span data-texto-pantalla>Pantalla completa</span>
+      </button>
+    </nav>
+
+    <main id="contenido">
+      <!-- HOY -->
+      <section class="vista" data-vista="hoy" aria-labelledby="saludo" hidden>
+        <header class="portada vidrio">
+          <div>
+            <h1 id="saludo" tabindex="-1">Hola</h1>
+            <p class="fecha" id="fecha"></p>
+            <p class="aviso-dia" id="aviso-dia" hidden></p>
+            <p class="frase" id="frase"></p>
+          </div>
+          <div class="lado-reloj">
+            <div class="reloj" id="reloj"></div>
+            <button type="button" class="boton boton-suave" id="modo-minimo" aria-pressed="false">Modo mínimo</button>
+          </div>
+          <p class="aviso-minimo" id="aviso-minimo" hidden>Hoy basta con lo básico. Tus rachas no se cortan, y mañana vuelven todas las tarjetas.</p>
+        </header>
+        <div class="tablero">
+          <article class="tarjeta vidrio t-energia">
+            <div class="energia-hoy">
+              <h2>Energía</h2>
+              <p class="nota" id="pregunta-animo">¿Cómo te sientes hoy?</p>
+              <div class="caras" id="caras" role="group" aria-labelledby="pregunta-animo"></div>
+            </div>
+            <div class="energia-historia solo-normal">
+              <p class="vacio-grafico" id="energia-vacio">Marca tu ánimo y tus horas de sueño. Aquí verás cómo cambian con los días.</p>
+              <div id="energia-datos" hidden>
+                <div class="fila-grafico">
+                  <p id="energia-resumen"></p>
+                  <div class="segmentos" role="group" aria-label="Período del gráfico">
+                    <button type="button" data-dias="14">2 semanas</button>
+                    <button type="button" data-dias="28">4 semanas</button>
+                  </div>
+                </div>
+                <div class="grafico" id="grafico" tabindex="0" role="group" aria-label="Gráfico de sueño y ánimo por día. Usa las flechas izquierda y derecha para recorrerlo.">
+                  <div class="globo" id="globo" role="status" hidden></div>
+                </div>
+                <p class="nota nota-chica">La franja clara es tu meta de sueño.</p>
+                <details>
+                  <summary>Ver como tabla</summary>
+                  <table>
+                    <thead><tr><th scope="col">Día</th><th scope="col">Sueño</th><th scope="col">Ánimo</th></tr></thead>
+                    <tbody id="energia-filas"></tbody>
+                  </table>
+                </details>
+              </div>
+            </div>
+          </article>
+
+          <article class="tarjeta vidrio t-sueno">
+            <div>
+              <h2>Sueño</h2>
+              <p class="nota" id="pregunta-sueno">¿Cuánto dormiste anoche?</p>
+              <div class="dial" id="dial" role="slider" tabindex="0" aria-labelledby="pregunta-sueno" aria-valuemin="0" aria-valuemax="12">
+                <svg viewBox="0 0 240 240" aria-hidden="true">
+                  <defs><mask id="puntos-dial" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="dial-puntos" cx="120" cy="120" r="92" pathLength="12"/></mask></defs>
+                  <g class="dial-luces" transform="rotate(-90 120 120)">
+                    <circle class="dial-pista" mask="url(#puntos-dial)" cx="120" cy="120" r="92"/>
+                    <circle id="dial-meta" cx="120" cy="120" r="113" pathLength="12"/>
+                    <circle id="dial-arco" mask="url(#puntos-dial)" cx="120" cy="120" r="92" pathLength="12"/>
+                  </g>
+                  <g id="dial-perilla"><circle cx="120" cy="28" r="15"/></g>
+                  <circle id="dial-toque" cx="120" cy="120" r="92"/>
+                </svg>
+                <div class="dial-centro"><div id="led-sueno"></div><span>horas</span></div>
+              </div>
+              <div class="acciones centradas">
+                <button type="button" class="boton boton-suave redondo" id="sueno-menos" aria-label="Media hora menos">−</button>
+                <button type="button" class="boton boton-suave" id="sueno-borrar">Borrar</button>
+                <button type="button" class="boton boton-suave redondo" id="sueno-mas" aria-label="Media hora más">+</button>
+              </div>
+              <p class="estado" id="sueno-estado"></p>
+            </div>
+            <div class="solo-normal" data-lista="buenos"></div>
+          </article>
+
+          <article class="tarjeta vidrio t-agua">
+            <h2>Agua</h2>
+            <div class="agua">
+              <svg class="vaso" viewBox="0 0 160 200" aria-hidden="true">
+                <defs>
+                  <clipPath id="forma-vaso"><path d="M16 8H144L128 178Q126 192 112 192H48Q34 192 32 178Z"/></clipPath>
+                  <linearGradient id="color-agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5ecff"/><stop offset="1" stop-color="#3b9dff"/></linearGradient>
+                </defs>
+                <g clip-path="url(#forma-vaso)">
+                  <rect class="vaso-fondo" width="160" height="200"/>
+                  <g id="nivel-agua"><path class="ola" fill="url(#color-agua)" d="M-80 0q20-7 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0V220H-80Z"/></g>
+                </g>
+                <path class="vaso-borde" d="M16 8L32 178Q34 192 48 192H112Q126 192 128 178L144 8"/>
+              </svg>
+              <div class="agua-cifras">
+                <div id="led-agua"></div>
+                <p id="agua-meta"></p>
+                <p class="nota" id="agua-litros"></p>
+              </div>
+            </div>
+            <p class="estado" id="agua-estado" role="status"></p>
+            <div class="acciones">
+              <button type="button" class="boton boton-fuerte" id="agua-vaso">+ vaso</button>
+              <button type="button" class="boton boton-fuerte" id="agua-botella">+ botella 0,5 L</button>
+              <button type="button" class="boton boton-suave" id="agua-deshacer">Deshacer</button>
+            </div>
+          </article>
+
+          <article class="tarjeta vidrio solo-minimo">
+            <h2>Una sola tarea</h2>
+            <div id="una-tarea"></div>
+          </article>
+
+          <article class="tarjeta vidrio t-ejercicio solo-normal">
+            <div>
+              <h2>Ejercicio</h2>
+              <label class="fila-interruptor">
+                <span>Ejercicio hecho</span>
+                <input type="checkbox" role="switch" class="interruptor" id="ejercicio-hecho">
+              </label>
+              <ul class="semana" id="semana-ejercicio" aria-label="Ejercicio de esta semana"></ul>
+              <p class="estado" id="semana-estado"></p>
+            </div>
+            <div>
+              <h3>Pasos</h3>
+              <div class="led-alto" id="led-pasos"></div>
+              <p id="pasos-estado"></p>
+              <div class="barra" id="pasos-barra" aria-hidden="true"><i></i></div>
+              <div class="acciones">
+                <input class="campo campo-corto" id="pasos-total" type="number" inputmode="numeric" min="0" max="100000" placeholder="Total" aria-label="Total de pasos de hoy">
+                <button type="button" class="boton boton-suave" id="pasos-500">+500</button>
+                <button type="button" class="boton boton-suave" id="pasos-1000">+1.000</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="tarjeta vidrio t-foco solo-normal">
+            <h2>Foco</h2>
+            <div class="led-foco" id="led-foco"></div>
+            <div class="barra" id="foco-barra" aria-hidden="true"><i></i></div>
+            <div class="acciones">
+              <button type="button" class="boton boton-fuerte" id="foco-empezar">Empezar</button>
+              <button type="button" class="boton boton-suave" id="foco-reiniciar">Reiniciar</button>
+            </div>
+            <div class="bloques" id="foco-bloques" aria-hidden="true"></div>
+            <p id="foco-estado"></p>
+          </article>
+
+          <article class="tarjeta vidrio t-rutina solo-normal">
+            <div class="fila-titulo">
+              <h2>Rutina de ejercicio</h2>
+              <span id="rutina-cuenta"></span>
+              <button type="button" class="boton boton-suave" id="rutina-editar">Editar</button>
+            </div>
+            <div class="fichas" id="rutina-vista"></div>
+            <div id="rutina-edicion" hidden>
+              <ul class="filas-edicion" id="rutina-filas"></ul>
+              <div class="acciones"><button type="button" class="boton boton-suave" id="rutina-agregar">Agregar ejercicio</button></div>
+            </div>
+          </article>
+
+          <article class="tarjeta vidrio t-lectura solo-normal">
+            <h2>Lectura</h2>
+            <div class="led-alto" id="led-paginas"></div>
+            <p id="paginas-meta"></p>
+            <div class="barra" id="paginas-barra" aria-hidden="true"><i></i></div>
+            <p class="estado" id="paginas-estado" role="status"></p>
+            <div class="acciones">
+              <button type="button" class="boton boton-fuerte" data-paginas="1" aria-label="Sumar 1 página">+1</button>
+              <button type="button" class="boton boton-fuerte" data-paginas="5" aria-label="Sumar 5 páginas">+5</button>
+              <button type="button" class="boton boton-fuerte" data-paginas="10" aria-label="Sumar 10 páginas">+10</button>
+              <button type="button" class="boton boton-suave" id="paginas-deshacer">Deshacer</button>
+            </div>
+          </article>
+
+          <div class="listas solo-normal">
+            <article class="tarjeta vidrio" data-lista="tareas"></article>
+            <article class="tarjeta vidrio" data-lista="gente"></article>
+            <article class="tarjeta vidrio" data-lista="mente"></article>
+            <article class="tarjeta vidrio" data-lista="proyectos"></article>
+          </div>
+
+          <article class="tarjeta vidrio solo-normal" data-lista="rachas"></article>
+
+          <article class="tarjeta vidrio solo-normal">
+            <h2>Medallas</h2>
+            <p class="nota" id="medallas-cuenta"></p>
+            <ul class="medallas" id="medallas"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- PANTALLAS QUE LLEGAN DESPUÉS -->
+      <section class="vista" data-vista="semana" aria-labelledby="t-semana" hidden>
+        <div class="cabeza">
+          <h1 id="t-semana" tabindex="-1">Mi semana</h1>
+          <div class="navegador">
+            <button type="button" class="boton boton-suave" id="semana-hoy">Esta semana</button>
+            <button type="button" class="boton boton-suave redondo" id="semana-antes" aria-label="Semana anterior">‹</button>
+            <button type="button" class="boton boton-suave redondo" id="semana-despues" aria-label="Semana siguiente">›</button>
+          </div>
+          <p class="nota-cabeza" id="semana-titulo" role="status"></p>
+        </div>
+        <ul class="agenda" id="agenda"></ul>
+        <div class="tarjeta vidrio">
+          <h2>Resumen de hábitos</h2>
+          <p class="nota">Cada luz es un día en que cumpliste tu meta.</p>
+          <table class="resumen">
+            <thead><tr><td></td><th scope="col" aria-label="lunes">L</th><th scope="col" aria-label="martes">M</th><th scope="col" aria-label="miércoles">M</th><th scope="col" aria-label="jueves">J</th><th scope="col" aria-label="viernes">V</th><th scope="col" aria-label="sábado">S</th><th scope="col" aria-label="domingo">D</th><td></td></tr></thead>
+            <tbody id="resumen-filas"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="vista" data-vista="habitos" aria-labelledby="t-habitos" hidden>
+        <h1 id="t-habitos" tabindex="-1">Hábitos</h1>
+        <div class="columnas columnas-habitos">
+          <div class="tarjeta vidrio" data-lista="habitos"></div>
+          <div class="tarjeta vidrio" id="calendario-habito" hidden>
+            <div class="habito-cabeza">
+              <div id="habito-racha"></div>
+              <div><h2 id="habito-nombre"></h2><p class="nota" id="habito-datos"></p></div>
+            </div>
+            <div class="mes-cabeza">
+              <button type="button" class="boton boton-suave redondo" id="mes-antes" aria-label="Mes anterior">‹</button>
+              <h3 id="mes-nombre" role="status"></h3>
+              <button type="button" class="boton boton-suave redondo" id="mes-despues" aria-label="Mes siguiente">›</button>
+            </div>
+            <div class="mes letras" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div class="mes semana" id="mes"></div>
+          </div>
+        </div>
+      </section>
+      <section class="vista" data-vista="notas" aria-labelledby="t-notas" hidden>
+        <div class="cabeza">
+          <h1 id="t-notas" tabindex="-1">Notas</h1>
+          <div class="navegador">
+            <input type="search" class="campo" id="buscar" placeholder="Buscar en tus notas" aria-label="Buscar en tus notas">
+            <button type="button" class="boton boton-fuerte" id="nota-nueva">Nueva nota</button>
+          </div>
+        </div>
+        <p class="vacio-grafico" id="notas-vacio" role="status"></p>
+        <ul class="notas" id="lista-notas"></ul>
+      </section>
+      <section class="vista" data-vista="metas" aria-labelledby="t-metas" hidden>
+        <h1 id="t-metas" tabindex="-1">Metas</h1>
+        <article class="tarjeta vidrio t-rueda">
+          <div class="rueda-caja">
+            <svg id="rueda" viewBox="-182 -182 364 364" role="img"></svg>
+            <div class="rueda-centro" id="promedio"></div>
+          </div>
+          <div class="rueda-lado">
+            <h2>Rueda de la vida</h2>
+            <p class="nota" id="lectura-rueda" role="status"></p>
+            <div id="areas"></div>
+            <p class="nota">El número del centro es tu promedio. También puedes tocar la rueda.</p>
+          </div>
+        </article>
+
+        <div class="titulo-seccion con-boton">
+          <div><h2>Metas de 2027</h2><p id="cuenta-metas"></p></div>
+          <button type="button" class="boton boton-fuerte" id="meta-nueva">Nueva meta</button>
+        </div>
+        <div class="vacio-grafico" id="metas-vacio"><p>Escribe lo que quieres lograr en 2027 y mueve su avance durante el año.</p></div>
+        <div class="metas-ano" id="metas-ano"></div>
+
+        <div class="titulo-seccion con-boton">
+          <div><h2>Top 10</h2><p>Las 10 cosas que más quieres hacer o vivir en 2027, en orden.</p></div>
+          <button type="button" class="boton boton-suave" id="ordenar-top">Cambiar orden</button>
+        </div>
+        <ol class="top10" id="top10"></ol>
+      </section>
+
+      <!-- PERFIL -->
+      <section class="vista" data-vista="perfil" aria-labelledby="t-perfil" hidden>
+        <h1 id="t-perfil" tabindex="-1">Perfil</h1>
+        <div class="tarjeta vidrio ficha-perfil">
+          <div class="inicial" id="inicial" aria-hidden="true"></div>
+          <div class="perfil-nombre">
+            <label class="nota" for="campo-nombre">Tu nombre</label>
+            <input id="campo-nombre" type="text" maxlength="40" autocomplete="given-name" placeholder="Escribe tu nombre">
+          </div>
+          <dl class="cifras">
+            <div><dt>Días registrados</dt><dd id="total-dias"></dd></div>
+            <div><dt>Mejor racha</dt><dd id="mejor-racha"></dd></div>
+          </dl>
+        </div>
+
+        <div class="titulo-seccion">
+          <h2>Mis metas</h2>
+          <p>Usa − y +, o toca un número para escribirlo.</p>
+        </div>
+        <div class="metas-diarias" id="metas-diarias"></div>
+
+        <h2 class="titulo-seccion">Ajustes</h2>
+        <div class="ajustes">
+          <article class="tarjeta vidrio">
+            <h3>Inicio del día</h3>
+            <p class="nota">Hasta esta hora, lo que marques cuenta para el día anterior.</p>
+            <div id="inicio-dia"></div>
+          </article>
+          <article class="tarjeta vidrio">
+            <h3>Respaldo</h3>
+            <p class="nota">Tus datos viven solo en este navegador. Exporta una copia de vez en cuando para no perderlos.</p>
+            <div class="acciones">
+              <button type="button" class="boton boton-fuerte" id="exportar">Exportar</button>
+              <button type="button" class="boton boton-suave" id="importar">Importar</button>
+              <input type="file" id="archivo" accept=".json,application/json" hidden>
+            </div>
+          </article>
+          <article class="tarjeta vidrio">
+            <h3>Instalar</h3>
+            <p class="nota" id="estado-instalar" role="status"></p>
+            <div class="acciones">
+              <button type="button" class="boton boton-fuerte" id="instalar" hidden>Instalar app</button>
+            </div>
+          </article>
+          <article class="tarjeta vidrio" data-bloque-pantalla>
+            <h3>Pantalla</h3>
+            <p class="nota">Usa toda la pantalla, sin las barras del navegador.</p>
+            <div class="acciones">
+              <button type="button" class="boton boton-suave" data-accion="pantalla"><span data-texto-pantalla>Pantalla completa</span></button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="bienvenida" aria-labelledby="t-bienvenida">
+    <form method="dialog">
+      <h2 id="t-bienvenida">Te damos la bienvenida a Mi 2027</h2>
+      <label for="nombre-inicial">¿Cómo te llamas?</label>
+      <input class="campo" id="nombre-inicial" type="text" maxlength="40" autocomplete="given-name">
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Empezar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-evento" aria-labelledby="t-evento">
+    <form method="dialog">
+      <h2 id="t-evento">Nuevo evento</h2>
+      <label for="evento-texto">¿Qué tienes?</label>
+      <input class="campo" id="evento-texto" type="text" maxlength="100" autocomplete="off">
+      <div class="dos">
+        <div><label for="evento-fecha">Día</label><input class="campo" id="evento-fecha" type="date"></div>
+        <div><label for="evento-hora">Hora (opcional)</label><input class="campo" id="evento-hora" type="time"></div>
+      </div>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button class="boton boton-suave" value="eliminar" id="evento-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-nota" aria-label="Nota">
+    <form method="dialog">
+      <input class="nota-campo nota-campo-titulo" id="nota-titulo" type="text" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
+      <textarea class="nota-campo" id="nota-texto" maxlength="10000" rows="9" placeholder="Escribe aquí" aria-label="Texto de la nota"></textarea>
+      <div class="colores" role="radiogroup" aria-label="Color de la nota"><label><input type="radio" name="color-nota" value="violeta"><span data-color="violeta"></span><span class="solo-lector">Violeta</span></label><label><input type="radio" name="color-nota" value="rosa"><span data-color="rosa"></span><span class="solo-lector">Rosa</span></label><label><input type="radio" name="color-nota" value="azul"><span data-color="azul"></span><span class="solo-lector">Azul</span></label><label><input type="radio" name="color-nota" value="verde"><span data-color="verde"></span><span class="solo-lector">Verde</span></label><label><input type="radio" name="color-nota" value="ambar"><span data-color="ambar"></span><span class="solo-lector">Ámbar</span></label></div>
+      <div class="acciones">
+        <button class="boton boton-fuerte">Listo</button>
+        <button type="button" class="boton boton-suave" id="nota-fijar" aria-pressed="false">Fijar</button>
+        <button type="button" class="boton boton-suave" id="nota-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-meta" aria-labelledby="t-meta">
+    <form method="dialog">
+      <h2 id="t-meta">Nueva meta</h2>
+      <label for="meta-texto">¿Qué quieres lograr?</label>
+      <input class="campo" id="meta-texto" type="text" maxlength="120" autocomplete="off">
+      <label class="otro-campo" for="meta-area">Área de tu vida</label>
+      <select class="campo" id="meta-area"></select>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button type="button" class="boton boton-suave" id="meta-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmar" aria-labelledby="t-confirmar">
+    <form method="dialog">
+      <h2 id="t-confirmar">¿Continuar?</h2>
+      <p id="detalle-confirmar"></p>
+      <div class="acciones">
+        <button class="boton boton-suave" value="no" autofocus>Cancelar</button>
+        <button class="boton boton-fuerte" value="si">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="mensaje" id="mensaje" role="status"></div>
+
+  <script src="js/datos.js"></script>
+  <script src="js/led.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/medallas.js"></script>
+  <script src="js/habitos.js"></script>
+  <script src="js/listas.js"></script>
+  <script src="js/perfil.js"></script>
+  <script src="js/semana.js"></script>
+  <script src="js/notas.js"></script>
+  <script src="js/metas.js"></script>
+  <script src="js/energia.js"></script>
+  <script src="js/actividad.js"></script>
+  <script src="js/foco.js"></script>
+  <script src="js/hoy.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/instalar.js"></script>
+</body>
+</html>

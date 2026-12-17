@@ -1,0 +1,278 @@
+/* Guardado en el navegador, respaldo y cálculo del día. */
+window.Mi = window.Mi || {};
+
+Mi.datos = (() => {
+  const CLAVE = 'mi2027:datos';
+  const CLAVE_DANADA = 'mi2027:datos-danados';
+  const VERSION = 1;
+
+  // [valor inicial, mínimo, máximo, salto de los botones]
+  const METAS = {
+    vasos: [8, 1, 20, 1],
+    suenoMin: [7, 4, 12, 0.5],
+    suenoMax: [9, 4, 12, 0.5],
+    pasos: [8000, 500, 50000, 500],
+    diasEjercicio: [4, 1, 7, 1],
+    bloquesFoco: [4, 1, 16, 1],
+    paginas: [10, 1, 300, 1],
+    inicioDia: [4, 0, 8, 1],
+  };
+
+  const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+  function ajustar(meta, valor) {
+    const [inicial, min, max] = METAS[meta];
+    if (typeof valor !== 'number' || !Number.isFinite(valor)) return inicial;
+    const paso = meta.startsWith('sueno') ? 0.5 : 1;
+    return Math.min(max, Math.max(min, Math.round(valor / paso) * paso));
+  }
+
+  // Deja solo valores posibles en los registros de un día.
+  function limpiarDia(origen) {
+    const d = { ...origen };
+    const num = (v, min, max) => typeof v === 'number' && v >= min && v <= max;
+    if (num(d.sueno, 0, 12)) d.sueno = Math.round(d.sueno * 2) / 2; else delete d.sueno;
+    if (!num(d.animo, 1, 5) || !Number.isInteger(d.animo)) delete d.animo;
+    if (Array.isArray(d.agua)) d.agua = d.agua.filter((v) => v === 1 || v === 2).slice(0, 40); else delete d.agua;
+    if (!esObjeto(d.buenos)) delete d.buenos;
+    if (d.ejercicio !== true) delete d.ejercicio;
+    if (num(d.pasos, 0, 100000)) d.pasos = Math.round(d.pasos); else delete d.pasos;
+    if (num(d.foco, 0, 50)) d.foco = Math.round(d.foco); else delete d.foco;
+    if (Array.isArray(d.lectura)) d.lectura = d.lectura.filter((v) => Number.isInteger(v) && v > 0 && v <= 100); else delete d.lectura;
+    for (const campo of ['rutina', 'marcas', 'rachas', 'habitos']) if (!esObjeto(d[campo])) delete d[campo];
+    if (d.minimo !== true) delete d.minimo;
+    return d;
+  }
+  function limpiarDias(origen) {
+    if (!esObjeto(origen)) return {};
+    return Object.fromEntries(Object.entries(origen)
+      .filter(([clave, d]) => /^\d{4}-\d{2}-\d{2}$/.test(clave) && esObjeto(d))
+      .map(([clave, d]) => [clave, limpiarDia(d)]));
+  }
+
+  const RUTINA_INICIAL = [
+    { id: 'estirar', texto: 'Estirar', hora: '07:30' },
+    { id: 'caminar', texto: 'Caminar', hora: '13:00' },
+    { id: 'fuerza', texto: 'Fuerza', hora: '18:30' },
+  ];
+  let ultimoId = 0;
+  const nuevoId = () => `i${Date.now().toString(36)}-${(ultimoId++).toString(36)}`;
+
+  const TOPES_LISTA = { tareas: 30, gente: 30, mente: 30, proyectos: 30, buenos: 12, rachas: 6, habitos: 12 };
+  const LISTAS_INICIALES = {
+    tareas: [],
+    gente: [],
+    mente: [['respirar', 'Respirar 5 minutos'], ['sincelular', 'Caminar sin celular'], ['gracias', 'Escribir algo que agradezco']],
+    proyectos: [],
+    buenos: [['cena', 'Cenar ligero y temprano'], ['cafe', 'Sin café desde la tarde'], ['pantallas', 'Pantallas lejos 1 hora antes'],
+      ['cuarto', 'Cuarto oscuro y fresco'], ['horario', 'Acostarme a la misma hora']],
+    rachas: [['scroll', 'Sin scrollear de noche']],
+    habitos: [],
+  };
+  function limpiarListas(origen) {
+    const x = esObjeto(origen) ? origen : {};
+    const usados = new Set();
+    return Object.fromEntries(Object.entries(LISTAS_INICIALES).map(([clave, inicial]) => {
+      if (!Array.isArray(x[clave])) return [clave, inicial.map(([id, texto]) => ({ id, texto }))];
+      const items = x[clave].filter((i) => esObjeto(i) && typeof i.texto === 'string' && i.texto.trim()).slice(0, TOPES_LISTA[clave]);
+      return [clave, items.map((i) => {
+        const id = typeof i.id === 'string' && /^[\w-]{1,40}$/.test(i.id) && !usados.has(i.id) ? i.id : nuevoId();
+        usados.add(id);
+        const limpio = { id, texto: i.texto.trim().slice(0, 80) };
+        if (typeof i.hecha === 'string') limpio.hecha = i.hecha.slice(0, 10);
+        return limpio;
+      })];
+    }));
+  }
+
+  const COLORES_NOTA = ['violeta', 'rosa', 'azul', 'verde', 'ambar'];
+  const TOPE_NOTAS = 500;
+  const conId = (x) => (typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) ? x.id : nuevoId());
+  function limpiarEventos(origen) {
+    if (!Array.isArray(origen)) return [];
+    return origen.filter((e) => esObjeto(e) && typeof e.texto === 'string' && e.texto.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.fecha))
+      .map((e) => ({ id: conId(e), texto: e.texto.trim().slice(0, 100), fecha: e.fecha, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.hora) ? e.hora : '' }));
+  }
+  function limpiarNotas(origen) {
+    if (!Array.isArray(origen)) return [];
+    const texto = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    return origen.filter(esObjeto).slice(0, TOPE_NOTAS).map((n) => ({
+      id: conId(n), titulo: texto(n.titulo, 100), texto: texto(n.texto, 10000),
+      color: COLORES_NOTA.includes(n.color) ? n.color : 'violeta', fijada: n.fijada === true,
+      editada: n.editada > 0 && n.editada < 8e15 ? Math.round(n.editada) : Date.now(),
+    })).filter((n) => n.titulo.trim() || n.texto.trim());
+  }
+
+  const AREAS = [['cuerpo', 'Cuerpo'], ['mente', 'Mente'], ['plata', 'Plata'], ['amor', 'Amor'],
+    ['familia', 'Familia'], ['trabajo', 'Trabajo'], ['crecimiento', 'Crecimiento'], ['diversion', 'Diversión']];
+  const TOPE_METAS = 30;
+  const esArea = (a) => AREAS.some(([clave]) => clave === a);
+  // Un área sin valorar simplemente no aparece.
+  function limpiarRueda(origen) {
+    const x = esObjeto(origen) ? origen : {};
+    return Object.fromEntries(AREAS.map(([a]) => [a, x[a]]).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 10));
+  }
+  function limpiarMetasAno(origen) {
+    if (!Array.isArray(origen)) return [];
+    const usados = new Set();
+    return origen.filter((m) => esObjeto(m) && typeof m.texto === 'string' && m.texto.trim()).slice(0, TOPE_METAS).map((m) => {
+      let id = conId(m);
+      if (usados.has(id)) id = nuevoId();
+      usados.add(id);
+      return {
+        id, texto: m.texto.trim().slice(0, 120), area: esArea(m.area) ? m.area : '',
+        avance: typeof m.avance === 'number' && m.avance >= 0 && m.avance <= 100 ? Math.round(m.avance / 10) * 10 : 0,
+      };
+    });
+  }
+  // Siempre diez puestos, aunque estén vacíos.
+  function limpiarTop10(origen) {
+    const x = Array.isArray(origen) ? origen : [];
+    return Array.from({ length: 10 }, (_, i) => {
+      const texto = typeof x[i]?.texto === 'string' ? x[i].texto.slice(0, 100) : '';
+      return { texto, hecha: Boolean(texto.trim()) && x[i].hecha === true };
+    });
+  }
+
+  function limpiarRutina(origen) {
+    if (!Array.isArray(origen)) return RUTINA_INICIAL.map((r) => ({ ...r }));
+    const usados = new Set();
+    return origen.filter((r) => esObjeto(r) && typeof r.texto === 'string' && r.texto.trim()).slice(0, 12).map((r) => {
+      const id = typeof r.id === 'string' && /^[\w-]{1,40}$/.test(r.id) && !usados.has(r.id) ? r.id : nuevoId();
+      usados.add(id);
+      return { id, texto: r.texto.trim().slice(0, 40), hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(r.hora) ? r.hora : '08:00' };
+    });
+  }
+
+  // Completa lo que falte y corrige valores imposibles.
+  function normalizar(origen) {
+    const x = esObjeto(origen) ? origen : {};
+    const perfil = esObjeto(x.perfil) ? x.perfil : {};
+    const metasOrigen = esObjeto(x.metas) ? x.metas : {};
+    const metas = {};
+    for (const m of Object.keys(METAS)) metas[m] = ajustar(m, metasOrigen[m]);
+    metas.suenoMax = Math.max(metas.suenoMin, metas.suenoMax);
+    return {
+      ...x,
+      version: VERSION,
+      perfil: {
+        ...perfil,
+        nombre: typeof perfil.nombre === 'string' ? perfil.nombre.trim().slice(0, 40) : '',
+        bienvenida: perfil.bienvenida === true,
+      },
+      metas,
+      rutina: limpiarRutina(x.rutina),
+      listas: limpiarListas(x.listas),
+      eventos: limpiarEventos(x.eventos),
+      notas: limpiarNotas(x.notas),
+      rueda: limpiarRueda(x.rueda),
+      metasAno: limpiarMetasAno(x.metasAno),
+      top10: limpiarTop10(x.top10),
+      dias: limpiarDias(x.dias),
+    };
+  }
+
+  let aviso = '';
+
+  function leer() {
+    let texto = null;
+    try {
+      texto = localStorage.getItem(CLAVE);
+      return normalizar(texto ? JSON.parse(texto) : null);
+    } catch {
+      // Si los datos no se pueden leer, se aparta una copia antes de seguir.
+      try { if (texto) localStorage.setItem(CLAVE_DANADA, texto); } catch { /* sin espacio */ }
+      aviso = 'No se pudieron leer tus datos. Importa tu último respaldo.';
+      return normalizar(null);
+    }
+  }
+
+  let estado = leer();
+
+  function escribir(nuevo) {
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(nuevo));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    METAS,
+    get estado() { return estado; },
+    get aviso() { return aviso; },
+    ajustar,
+    nuevoId,
+    TOPES_LISTA,
+    TOPE_NOTAS,
+    AREAS,
+    TOPE_METAS,
+    recargar() { estado = leer(); },
+
+    // Aplica un cambio y lo guarda. Devuelve false si el navegador no dejó guardar.
+    cambiar(fn) {
+      fn(estado);
+      return escribir(estado);
+    },
+
+    exportar() {
+      return JSON.stringify({ app: 'mi-2027', version: VERSION, exportado: new Date().toISOString(), datos: estado }, null, 2);
+    },
+
+    // Revisa un respaldo sin aplicarlo todavía.
+    revisar(texto) {
+      let x = null;
+      try { x = JSON.parse(texto); } catch { /* se rechaza abajo */ }
+      if (!esObjeto(x) || x.app !== 'mi-2027' || !esObjeto(x.datos)) throw new Error('Ese archivo no es un respaldo de Mi 2027.');
+      if (x.version > VERSION) throw new Error('Ese respaldo es de una versión más nueva de la app.');
+      return { datos: normalizar(x.datos), exportado: x.exportado };
+    },
+
+    reemplazar(datos) {
+      if (!escribir(datos)) return false;
+      estado = datos;
+      return true;
+    },
+
+    // Día al que pertenece un momento, según la hora en que empieza tu día.
+    fechaDelDia(momento = new Date()) {
+      const d = new Date(momento.getFullYear(), momento.getMonth(), momento.getDate());
+      if (momento.getHours() < estado.metas.inicioDia) d.setDate(d.getDate() - 1);
+      return d;
+    },
+
+    claveHoy() { return this.clave(this.fechaDelDia()); },
+    // Registros de un día (vacío si no hay). Para cambiarlos se usa `cambiar`.
+    dia(clave) { return estado.dias[clave] || {}; },
+
+    // Los siete días, de lunes a domingo, de la semana de una fecha.
+    semanaDe(f) {
+      const desdeLunes = (f.getDay() + 6) % 7;
+      return Array.from({ length: 7 }, (_, i) => new Date(f.getFullYear(), f.getMonth(), f.getDate() - desdeLunes + i));
+    },
+
+    // Días seguidos y récord de algo que se marca cada día (`campo`: rachas o habitos).
+    // Hoy sin marcar todavía no corta la racha, y un día en modo mínimo tampoco.
+    racha(campo, id) {
+      const hoy = this.claveHoy();
+      const primera = Object.keys(estado.dias).filter((c) => c >= '2020' && this.dia(c)[campo]?.[id] === true).sort()[0];
+      if (!primera) return { actual: 0, record: 0 };
+      const [a, m, d] = primera.split('-').map(Number);
+      let actual = 0;
+      let record = 0;
+      for (let f = new Date(a, m - 1, d); this.clave(f) <= hoy; f = new Date(f.getFullYear(), f.getMonth(), f.getDate() + 1)) {
+        const clave = this.clave(f);
+        const dia = this.dia(clave);
+        if (dia[campo]?.[id] === true) actual++;
+        else if (clave !== hoy && dia.minimo !== true) actual = 0;
+        record = Math.max(record, actual);
+      }
+      return { actual, record };
+    },
+
+    clave(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    },
+  };
+})();
