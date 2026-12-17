@@ -175,8 +175,49 @@ Mi.datos = (() => {
     });
   }
 
+  /* ---------- Universidad ---------- */
+  const COLORES_MATERIA = ['violeta', 'azul', 'rosa', 'verde', 'ambar', 'turquesa'];
+  const TIPOS_ENTREGA = [['tarea', 'Tarea'], ['foro', 'Foro'], ['cuestionario', 'Cuestionario'], ['examen', 'Examen'], ['proyecto', 'Proyecto'], ['otro', 'Otro']];
+  const TOPE_MATERIAS = 20;
+  const TOPE_ENTREGAS = 500;
+  const TOPE_CLASES = 10;
+  const esHora = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+  // Solo acepta páginas web (http o https). Devuelve '' si no es un enlace válido.
+  function limpiarEnlace(v) {
+    const texto = typeof v === 'string' ? v.trim().slice(0, 1000) : '';
+    if (!texto || /\s/.test(texto)) return '';
+    try {
+      const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(texto) ? texto : `https://${texto}`);
+      return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
+    } catch { return ''; }
+  }
+  function limpiarUniversidad(origen) {
+    const x = esObjeto(origen) ? origen : {};
+    const texto = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const usados = new Set();
+    const idLibre = (y) => {
+      let id = conId(y);
+      if (usados.has(id)) id = nuevoId();
+      usados.add(id);
+      return id;
+    };
+    const materias = (Array.isArray(x.materias) ? x.materias : []).filter((m) => esObjeto(m) && texto(m.nombre, 80)).slice(0, TOPE_MATERIAS).map((m) => ({
+      id: idLibre(m), nombre: texto(m.nombre, 80), profesor: texto(m.profesor, 80), enlace: limpiarEnlace(m.enlace), vivo: limpiarEnlace(m.vivo),
+      color: COLORES_MATERIA.includes(m.color) ? m.color : COLORES_MATERIA[0],
+      clases: (Array.isArray(m.clases) ? m.clases : []).filter((k) => esObjeto(k) && Number.isInteger(k.dia) && k.dia >= 1 && k.dia <= 7 && esHora(k.desde))
+        .slice(0, TOPE_CLASES).map((k) => ({ dia: k.dia, desde: k.desde, hasta: esHora(k.hasta) && k.hasta > k.desde ? k.hasta : '' })),
+      inicio: esFecha(m.inicio) ? m.inicio : '', fin: esFecha(m.fin) ? m.fin : '',
+    }));
+    const entregas = (Array.isArray(x.entregas) ? x.entregas : []).filter((e) => esObjeto(e) && texto(e.titulo, 120) && esFecha(e.fecha)).slice(0, TOPE_ENTREGAS).map((e) => ({
+      id: idLibre(e), titulo: texto(e.titulo, 120), materia: materias.some((m) => m.id === e.materia) ? e.materia : '',
+      tipo: TIPOS_ENTREGA.some(([t]) => t === e.tipo) ? e.tipo : 'otro', fecha: e.fecha, hora: esHora(e.hora) ? e.hora : '',
+      enlace: limpiarEnlace(e.enlace), hecha: e.hecha === true,
+    }));
+    return { campus: limpiarEnlace(x.campus), materias, entregas };
+  }
+
   // Tarjetas de Hoy, en su orden original.
-  const TARJETAS = [['tudia', 'Tu día'], ['energia', 'Energía'], ['sueno', 'Sueño'], ['agua', 'Agua'], ['ejercicio', 'Ejercicio'], ['foco', 'Foco'],
+  const TARJETAS = [['tudia', 'Tu día'], ['universidad', 'Próximas entregas'], ['energia', 'Energía'], ['sueno', 'Sueño'], ['agua', 'Agua'], ['ejercicio', 'Ejercicio'], ['foco', 'Foco'],
     ['rutina', 'Rutina de ejercicio'], ['lectura', 'Lectura'], ['tareas', 'Tareas rápidas'], ['gente', 'Gente que quiero'], ['mente', 'Mente tranquila'],
     ['proyectos', 'Proyectos'], ['rachas', 'Rachas'], ['medallas', 'Medallas']];
   function limpiarTarjetas(origen) {
@@ -185,7 +226,10 @@ Mi.datos = (() => {
     for (const t of Array.isArray(origen) ? origen : []) {
       if (esObjeto(t) && ids.includes(t.id) && !lista.some((x) => x.id === t.id)) lista.push({ id: t.id, ver: t.ver !== false });
     }
-    for (const id of ids) if (!lista.some((x) => x.id === id)) lista.push({ id, ver: true });
+    // Una tarjeta nueva aparece detrás de la que la precede en el orden original.
+    ids.forEach((id, i) => {
+      if (!lista.some((x) => x.id === id)) lista.splice(lista.findIndex((x) => x.id === ids[i - 1]) + 1, 0, { id, ver: true });
+    });
     return lista;
   }
 
@@ -232,6 +276,7 @@ Mi.datos = (() => {
       metasAno: limpiarMetasAno(x.metasAno),
       top10: limpiarTop10(x.top10),
       tarjetas: limpiarTarjetas(x.tarjetas),
+      universidad: limpiarUniversidad(x.universidad),
       dias: limpiarDias(x.dias),
     };
   }
@@ -277,6 +322,12 @@ Mi.datos = (() => {
     REPETICIONES,
     ocurre,
     avanceDe,
+    COLORES_MATERIA,
+    TIPOS_ENTREGA,
+    TOPE_MATERIAS,
+    TOPE_ENTREGAS,
+    TOPE_CLASES,
+    limpiarEnlace,
     recargar() { estado = leer(); },
 
     // Aplica un cambio y lo guarda. Devuelve false si el navegador no dejó guardar.
@@ -324,6 +375,13 @@ Mi.datos = (() => {
 
     // Eventos de un día, por hora. Los que no tienen hora van primero.
     eventosDe(clave) { return estado.eventos.filter((e) => ocurre(e, clave)).sort((a, b) => a.hora.localeCompare(b.hora)); },
+    // Clases en vivo que caen en un día.
+    clasesDe(clave) {
+      const [a, m, d] = clave.split('-').map(Number);
+      const dia = new Date(a, m - 1, d).getDay() || 7;
+      return estado.universidad.materias.filter((x) => (!x.inicio || clave >= x.inicio) && (!x.fin || clave <= x.fin))
+        .flatMap((x) => x.clases.filter((k) => k.dia === dia).map((k) => ({ materia: x, ...k })));
+    },
     tarjetaVisible(id) { return estado.tarjetas.some((t) => t.id === id && t.ver); },
 
     // Registros de un día (vacío si no hay). Para cambiarlos se usa `cambiar`.

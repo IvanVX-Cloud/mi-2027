@@ -26,6 +26,16 @@ Mi.semana = (() => {
     return s;
   }
 
+  // Todo lo de un día, por hora: eventos, clases en vivo y entregas.
+  function filasDe(clave) {
+    const eventos = datos.eventosDe(clave).map((e) => {
+      const b = crear('button', { type: 'button', class: 'evento' }, horaDe(e), crear('span', {}, e.texto));
+      b.addEventListener('click', () => abrir(e, clave));
+      return { hora: e.hora, li: crear('li', {}, b) };
+    });
+    return [...eventos, ...Mi.universidad.filasDe(clave)].sort((a, b) => a.hora.localeCompare(b.hora)).map((f) => f.li);
+  }
+
   function pintarAgenda(dias) {
     const hoy = datos.claveHoy();
     $('#semana-titulo').textContent = rango.formatRange(dias[0], dias[6]);
@@ -35,11 +45,7 @@ Mi.semana = (() => {
       const clave = datos.clave(fecha);
       const numero = crear('div', { class: 'dia-numero' });
       led.pintar(numero, String(fecha.getDate()), String(fecha.getDate()));
-      const lista = crear('ul', {}, ...datos.eventosDe(clave).map((e) => {
-        const b = crear('button', { type: 'button', class: 'evento' }, horaDe(e), crear('span', {}, e.texto));
-        b.addEventListener('click', () => abrir(e, clave));
-        return crear('li', {}, b);
-      }));
+      const lista = crear('ul', {}, ...filasDe(clave));
       const mas = crear('button', { type: 'button', class: 'boton boton-suave redondo', 'aria-label': `Agregar evento el ${diaLargo.format(fecha)}` }, '+');
       mas.addEventListener('click', () => abrir({ fecha: clave, hora: '', texto: '' }));
       const cabeza = crear('div', { class: 'dia-cabeza' }, crear('h2', {}, nombreDia.format(fecha)), numero);
@@ -174,5 +180,5 @@ Mi.semana = (() => {
   $('#semana-despues').addEventListener('click', () => mover(salto + 1));
   $('#semana-hoy').addEventListener('click', () => mover(0));
 
-  return { pintar, abrir, horaDe };
+  return { pintar, abrir, filasDe };
 })();

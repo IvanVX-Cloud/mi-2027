@@ -90,6 +90,7 @@
     Mi.listas.refrescar();
     Mi.notas.pintar();
     Mi.metas.pintar();
+    Mi.universidad.pintar();
   }
   // Si la app está abierta en dos pestañas, ambas muestran lo mismo.
   window.addEventListener('storage', () => { datos.recargar(); pintarTodo(); Mi.foco.recargar(); });

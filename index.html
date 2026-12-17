@@ -21,7 +21,8 @@
       <p class="marca">Mi 2027</p>
       <ul>
         <li><a href="#hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Hoy</span></a></li>
-        <li><a href="#semana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mi semana</span></a></li>
+        <li><a href="#semana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="largo">Mi semana</span><span class="corto">Semana</span></a></li>
+        <li><a href="#universidad" aria-label="Universidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15"/></svg><span class="largo">Universidad</span><span class="corto">Uni</span></a></li>
         <li><a href="#habitos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span>Hábitos</span></a></li>
         <li><a href="#notas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8 13h7M8 17h5"/></svg><span>Notas</span></a></li>
         <li><a href="#metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Metas</span></a></li>
@@ -77,6 +78,11 @@
               <p class="nota" id="tudia-sin-habitos">Aún no tienes hábitos propios. <a href="#habitos">Crear uno</a></p>
               <ul class="marcas" id="tudia-habitos"></ul>
             </div>
+          </article>
+
+          <article class="tarjeta vidrio t-universidad" data-tarjeta="universidad">
+            <div class="fila-titulo"><h2>Próximas entregas</h2><a class="enlace" id="uni-hoy-mas" href="#universidad">Ver todo</a></div>
+            <ul class="entregas" id="uni-hoy"></ul>
           </article>
 
           <article class="tarjeta vidrio t-energia" data-tarjeta="energia">
@@ -277,6 +283,28 @@
           </table>
         </div>
       </section>
+      <section class="vista" data-vista="universidad" aria-labelledby="t-universidad" hidden>
+        <div class="cabeza">
+          <h1 id="t-universidad" tabindex="-1">Universidad</h1>
+          <a class="boton boton-suave" id="abrir-campus" target="_blank" rel="noopener noreferrer" hidden>Ir al campus ↗</a>
+        </div>
+        <div class="tarjeta vidrio t-entregas">
+          <div class="fila-titulo con-boton"><h2>Entregas y exámenes</h2><button type="button" class="boton boton-fuerte" id="entrega-nueva">Agregar</button></div>
+          <p class="nota" id="entregas-vacio"></p>
+          <div id="entregas"></div>
+          <details id="caja-hechas" hidden><summary id="titulo-hechas">Hechas</summary><ul class="entregas" id="entregas-hechas"></ul></details>
+        </div>
+        <div class="titulo-seccion con-boton">
+          <h2>Mis materias</h2>
+          <button type="button" class="boton boton-fuerte" id="materia-nueva">Nueva materia</button>
+        </div>
+        <p class="vacio-grafico" id="materias-vacio">Agrega tus cursos con su enlace. Si alguno tiene clases en vivo, aparecerán en Hoy y en Mi semana.</p>
+        <div class="materias" id="materias"></div>
+        <form class="tarjeta vidrio forma-campus" id="forma-campus" novalidate>
+          <label for="campus"><strong>Enlace de tu campus virtual</strong><span class="nota">Para entrar con un toque desde aquí.</span></label>
+          <div class="agregar"><input class="campo" id="campus" type="url" inputmode="url" maxlength="1000" placeholder="https://…" autocomplete="off"><button class="boton boton-suave">Guardar</button></div>
+        </form>
+      </section>
       <section class="vista" data-vista="habitos" aria-labelledby="t-habitos" hidden>
         <h1 id="t-habitos" tabindex="-1">Hábitos</h1>
         <div class="columnas columnas-habitos">
@@ -431,6 +459,57 @@
     </form>
   </dialog>
 
+  <dialog id="editor-materia" aria-labelledby="t-materia">
+    <form method="dialog" novalidate>
+      <h2 id="t-materia">Nueva materia</h2>
+      <label for="materia-nombre">Nombre</label>
+      <input class="campo" id="materia-nombre" type="text" maxlength="80" autocomplete="off">
+      <label class="otro-campo" for="materia-enlace">Enlace del curso en el campus (opcional)</label>
+      <input class="campo" id="materia-enlace" type="url" inputmode="url" maxlength="1000" placeholder="https://…" autocomplete="off">
+      <label class="otro-campo" for="materia-profesor">Docente o tutor (opcional)</label>
+      <input class="campo" id="materia-profesor" type="text" maxlength="80" autocomplete="off">
+      <div class="colores otro-campo" role="radiogroup" aria-label="Color de la materia"><label><input type="radio" name="color-materia" value="violeta"><span data-color="violeta"></span><span class="solo-lector">Violeta</span></label><label><input type="radio" name="color-materia" value="azul"><span data-color="azul"></span><span class="solo-lector">Azul</span></label><label><input type="radio" name="color-materia" value="rosa"><span data-color="rosa"></span><span class="solo-lector">Rosa</span></label><label><input type="radio" name="color-materia" value="verde"><span data-color="verde"></span><span class="solo-lector">Verde</span></label><label><input type="radio" name="color-materia" value="ambar"><span data-color="ambar"></span><span class="solo-lector">Ámbar</span></label><label><input type="radio" name="color-materia" value="turquesa"><span data-color="turquesa"></span><span class="solo-lector">Turquesa</span></label></div>
+      <h3 class="otro-campo">Clases en vivo</h3>
+      <p>Si el curso es a tu ritmo, déjalo vacío.</p>
+      <ul class="clases" id="clases"></ul>
+      <button type="button" class="enlace" id="clase-nueva">Agregar clase</button>
+      <div id="caja-periodo" hidden>
+        <label class="otro-campo" for="materia-vivo">Enlace de la videollamada (opcional)</label>
+        <input class="campo" id="materia-vivo" type="url" inputmode="url" maxlength="1000" placeholder="Zoom, Meet, Teams…" autocomplete="off">
+        <div class="dos">
+          <div><label for="materia-inicio">Desde (opcional)</label><input class="campo" id="materia-inicio" type="date"></div>
+          <div><label for="materia-fin">Hasta (opcional)</label><input class="campo" id="materia-fin" type="date"></div>
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button type="button" class="boton boton-suave" id="materia-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-entrega" aria-labelledby="t-entrega">
+    <form method="dialog" novalidate>
+      <h2 id="t-entrega">Nueva entrega o examen</h2>
+      <label for="entrega-titulo">¿Qué tienes que hacer?</label>
+      <input class="campo" id="entrega-titulo" type="text" maxlength="120" autocomplete="off">
+      <div class="dos">
+        <div><label for="entrega-materia">Materia</label><select class="campo" id="entrega-materia"></select></div>
+        <div><label for="entrega-tipo">Tipo</label><select class="campo" id="entrega-tipo"></select></div>
+        <div><label for="entrega-fecha">Fecha</label><input class="campo" id="entrega-fecha" type="date"></div>
+        <div><label for="entrega-hora">Hora de cierre</label><input class="campo" id="entrega-hora" type="time"></div>
+      </div>
+      <label class="otro-campo" for="entrega-enlace">Enlace de la actividad (opcional)</label>
+      <input class="campo" id="entrega-enlace" type="url" inputmode="url" maxlength="1000" placeholder="https://…" autocomplete="off">
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button class="boton boton-suave" value="eliminar" id="entrega-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="editor-nota" aria-label="Nota">
     <form method="dialog">
       <input class="nota-campo nota-campo-titulo" id="nota-titulo" type="text" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
@@ -496,6 +575,7 @@
   <script src="js/listas.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/semana.js"></script>
+  <script src="js/universidad.js"></script>
   <script src="js/tudia.js"></script>
   <script src="js/tarjetas.js"></script>
   <script src="js/respaldo.js"></script>

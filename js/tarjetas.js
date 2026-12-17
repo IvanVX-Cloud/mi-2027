@@ -8,10 +8,10 @@ Mi.tarjetas = (() => {
   const nombres = Object.fromEntries(datos.TARJETAS);
   const elemento = (id) => tablero.querySelector(`[data-tarjeta="${id}"]`);
 
-  const COMPLETAS = ['tudia', 'energia'];
+  const COMPLETAS = ['tudia', 'universidad', 'energia'];
   const ANCHAS = ['sueno', 'ejercicio', 'rutina', 'rachas'];
   const LISTAS = ['tareas', 'gente', 'mente', 'proyectos'];
-  const DE_HOY = ['tareas', 'proyectos', 'rachas']; // no dependen del día que se ve
+  const DE_HOY = ['universidad', 'tareas', 'proyectos', 'rachas']; // no dependen del día que se ve
   const EN_MINIMO = ['energia', 'sueno', 'agua'];
 
   // La fila tiene 20 partes. Devuelve cuántas ocupa cada tarjeta para que no queden huecos.
@@ -46,7 +46,7 @@ Mi.tarjetas = (() => {
     const actual = [...tablero.querySelectorAll('[data-tarjeta]')];
     if (orden.some((e, i) => e !== actual[i])) tablero.prepend(...orden);
 
-    const seVe = ({ id, ver }) => ver && (datos.viendoHoy() || !DE_HOY.includes(id)) && (!minimo || EN_MINIMO.includes(id));
+    const seVe = ({ id, ver }) => ver && (id !== 'universidad' || Mi.universidad.hayUrgentes()) && (datos.viendoHoy() || !DE_HOY.includes(id)) && (!minimo || EN_MINIMO.includes(id));
     const visibles = tarjetas.filter(seVe).map((t) => t.id);
     const partes = repartir(visibles);
     for (const { id } of tarjetas) {

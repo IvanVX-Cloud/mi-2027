@@ -1,0 +1,341 @@
+/* Pantalla Universidad: materias de un campus virtual, clases en vivo, entregas y exámenes. */
+window.Mi = window.Mi || {};
+
+Mi.universidad = (() => {
+  const { datos, led, ui } = Mi;
+  const { $, $$, crear, cambiar, reclamar } = ui;
+  const uni = () => datos.estado.universidad;
+  const materiaDe = (id) => uni().materias.find((m) => m.id === id);
+  const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const TIPOS = Object.fromEntries(datos.TIPOS_ENTREGA);
+  const diaLargo = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // Los plazos del campus usan la fecha real, aunque tu día empiece de madrugada.
+  const aFecha = (clave) => { const [a, m, d] = clave.split('-').map(Number); return new Date(a, m - 1, d); };
+  const utc = (f) => Date.UTC(f.getFullYear(), f.getMonth(), f.getDate());
+  const diasPara = (e) => Math.round((utc(aFecha(e.fecha)) - utc(new Date())) / 86400000);
+  function vencida(e) {
+    const limite = aFecha(e.fecha);
+    const [h, m] = (e.hora || '23:59').split(':').map(Number);
+    limite.setHours(h, m, 59);
+    return !e.hecha && limite < new Date();
+  }
+  const porFecha = (a, b) => `${a.fecha}${a.hora || '23:59'}`.localeCompare(`${b.fecha}${b.hora || '23:59'}`);
+  const pendientes = () => uni().entregas.filter((e) => !e.hecha).sort(porFecha);
+
+  function refrescar() {
+    pintar();
+    Mi.hoy.pintar();
+  }
+  // Enlace a otra página: se abre aparte y sin darle acceso a esta.
+  const enlace = (url, texto, clase, nombre) => {
+    const a = crear('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: clase }, texto);
+    if (nombre) a.setAttribute('aria-label', nombre);
+    return a;
+  };
+
+  /* ---------- Entregas ---------- */
+  function textoPlazo(e) {
+    const n = diasPara(e);
+    const cuando = `${diaLargo.format(aFecha(e.fecha)).replace(',', '')}${e.hora ? `, ${e.hora}` : ''}`;
+    if (e.hecha) return cuando;
+    if (vencida(e)) return n === 0 ? `Venció hoy a las ${e.hora}` : `Venció el ${cuando}`;
+    if (n === 0) return `Hoy${e.hora ? ` hasta las ${e.hora}` : ''}`;
+    if (n === 1) return `Mañana${e.hora ? ` hasta las ${e.hora}` : ''}`;
+    return cuando;
+  }
+
+  function marcar(id, hecha) {
+    const poner = (v) => {
+      cambiar((x) => { const e = x.universidad.entregas.find((y) => y.id === id); if (e) e.hecha = v; });
+      refrescar();
+    };
+    poner(hecha);
+    if (hecha) ui.avisar('¡Una menos!', () => poner(false));
+  }
+
+  function filaEntrega(e) {
+    const materia = materiaDe(e.materia);
+    const n = diasPara(e);
+    const caja = crear('input', { type: 'checkbox', 'aria-label': `${e.titulo}: hecha` });
+    caja.checked = e.hecha;
+    caja.addEventListener('change', () => marcar(e.id, caja.checked));
+    const cuenta = crear('div', { class: 'plazo' });
+    if (!e.hecha) {
+      const numero = crear('div', { class: 'plazo-numero' });
+      const pasado = vencida(e);
+      led.pintar(numero, String(Math.min(999, Math.abs(n))), `${Math.abs(n)}`);
+      cuenta.append(numero, crear('span', {}, n === 0 ? 'hoy' : `${Math.abs(n) === 1 ? 'día' : 'días'}${pasado ? ' tarde' : ''}`));
+    }
+    const ver = crear('button', { type: 'button', class: 'entrega-ver' },
+      crear('strong', {}, e.titulo),
+      crear('span', { class: 'nota' }, [TIPOS[e.tipo], materia?.nombre].filter(Boolean).join(' · ')),
+      crear('span', { class: 'nota' }, textoPlazo(e)));
+    ver.addEventListener('click', () => abrirEntrega(e));
+    const li = crear('li', { class: `entrega ${vencida(e) ? 'vencida' : ''} ${e.hecha ? 'lista' : ''}`, 'data-color': materia?.color || '' }, cuenta, ver);
+    if (e.enlace && !e.hecha) li.append(enlace(e.enlace, 'Abrir ↗', 'enlace', `Abrir ${e.titulo} en el campus`));
+    li.append(crear('label', { class: 'marca-item' }, caja));
+    return li;
+  }
+
+  function pintarEntregas() {
+    const lista = pendientes();
+    const hechas = uni().entregas.filter((e) => e.hecha).sort(porFecha).reverse();
+    const grupos = [
+      ['Se pasó la fecha', lista.filter(vencida)],
+      ['Próximos 7 días', lista.filter((e) => !vencida(e) && diasPara(e) <= 7)],
+      ['Más adelante', lista.filter((e) => diasPara(e) > 7)],
+    ].filter(([, l]) => l.length);
+    $('#entregas').replaceChildren(...grupos.map(([titulo, l]) =>
+      crear('section', {}, crear('h3', {}, titulo), crear('ul', { class: 'entregas' }, ...l.map(filaEntrega)))));
+    $('#entregas-vacio').hidden = lista.length > 0;
+    $('#entregas-vacio').textContent = hechas.length ? 'No tienes nada pendiente. ¡Bien!' : 'Agrega una tarea, un foro o un examen y verás cuántos días faltan.';
+    $('#caja-hechas').hidden = !hechas.length;
+    $('#titulo-hechas').textContent = `Hechas (${hechas.length})`;
+    $('#entregas-hechas').replaceChildren(...hechas.map(filaEntrega));
+    $('#entrega-nueva').disabled = uni().entregas.length >= datos.TOPE_ENTREGAS;
+  }
+
+  /* ---------- Materias ---------- */
+  function textoClases(m) {
+    if (!m.clases.length) return 'Sin clases en vivo';
+    return m.clases.map((c) => `${DIAS[c.dia - 1]} ${c.desde}${c.hasta ? ` a ${c.hasta}` : ''}`).join(', ').replace(/^./, (l) => l.toUpperCase());
+  }
+  function tarjetaMateria(m) {
+    const suyas = pendientes().filter((e) => e.materia === m.id);
+    const editar = crear('button', { type: 'button', class: 'enlace', 'aria-label': `Editar ${m.nombre}` }, 'Editar');
+    editar.addEventListener('click', () => abrirMateria(m));
+    const acciones = crear('div', { class: 'acciones' });
+    if (m.enlace) acciones.append(enlace(m.enlace, 'Ir al curso ↗', 'boton boton-fuerte', `Ir al curso ${m.nombre}`));
+    if (m.vivo) acciones.append(enlace(m.vivo, 'Clase en vivo ↗', 'boton boton-suave', `Entrar a la clase en vivo de ${m.nombre}`));
+    const tarjeta = crear('article', { class: 'tarjeta vidrio materia', 'data-color': m.color },
+      crear('div', { class: 'fila-titulo' }, crear('h3', {}, m.nombre), editar));
+    if (m.profesor) tarjeta.append(crear('p', { class: 'nota' }, m.profesor));
+    tarjeta.append(crear('p', { class: 'nota' }, textoClases(m)),
+      crear('p', { class: 'materia-pendiente' }, suyas.length
+        ? `${suyas.length} ${suyas.length === 1 ? 'pendiente' : 'pendientes'}. Lo primero: ${suyas[0].titulo}` : 'Nada pendiente'));
+    if (acciones.children.length) tarjeta.append(acciones);
+    return tarjeta;
+  }
+  function pintarMaterias() {
+    const { materias, campus } = uni();
+    $('#materias').replaceChildren(...materias.map(tarjetaMateria));
+    $('#materias-vacio').hidden = materias.length > 0;
+    $('#materia-nueva').disabled = materias.length >= datos.TOPE_MATERIAS;
+    $('#abrir-campus').hidden = !campus;
+    if (campus) $('#abrir-campus').href = campus;
+    if (document.activeElement !== $('#campus')) $('#campus').value = campus;
+  }
+
+  // Lee un enlace escrito a mano. Devuelve null, y lo señala, si no sirve.
+  function leerEnlace(campo) {
+    if (!campo.value.trim()) return '';
+    const limpio = datos.limpiarEnlace(campo.value);
+    if (limpio) return limpio;
+    reclamar(campo, 'Ese enlace no parece válido. Cópialo desde el navegador.');
+    return null;
+  }
+  $('#forma-campus').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const url = leerEnlace($('#campus'));
+    if (url === null) return;
+    cambiar((e) => { e.universidad.campus = url; });
+    $('#campus').blur();
+    pintar();
+    ui.avisar(url ? 'Enlace del campus guardado' : 'Enlace del campus quitado');
+  });
+
+  /* ---------- Ventana de materia ---------- */
+  const vMateria = $('#editor-materia');
+  let materiaAbierta = null;
+
+  function filaClase(c = { dia: 1, desde: '18:00', hasta: '20:00' }) {
+    const dia = crear('select', { class: 'campo', 'aria-label': 'Día de la clase' }, ...DIAS.map((d, i) => crear('option', { value: i + 1 }, d[0].toUpperCase() + d.slice(1))));
+    const desde = crear('input', { type: 'time', class: 'campo', 'aria-label': 'Empieza a las' });
+    const hasta = crear('input', { type: 'time', class: 'campo', 'aria-label': 'Termina a las' });
+    const quitar = crear('button', { type: 'button', class: 'boton boton-suave redondo', 'aria-label': 'Quitar esta clase' }, '×');
+    dia.value = c.dia;
+    desde.value = c.desde;
+    hasta.value = c.hasta;
+    const li = crear('li', {}, dia, desde, hasta, quitar);
+    quitar.addEventListener('click', () => { li.remove(); contarClases(); $('#clase-nueva').focus(); });
+    return li;
+  }
+  function contarClases() {
+    const n = $('#clases').children.length;
+    $('#caja-periodo').hidden = n === 0;
+    $('#clase-nueva').disabled = n >= datos.TOPE_CLASES;
+  }
+  $('#clase-nueva').addEventListener('click', () => {
+    $('#clases').append(filaClase());
+    contarClases();
+    $('#clases li:last-child select').focus();
+  });
+
+  function abrirMateria(m) {
+    materiaAbierta = m?.id || null;
+    $('#t-materia').textContent = m ? 'Cambiar materia' : 'Nueva materia';
+    $('#materia-nombre').value = m?.nombre || '';
+    $('#materia-profesor').value = m?.profesor || '';
+    $('#materia-enlace').value = m?.enlace || '';
+    $('#materia-vivo').value = m?.vivo || '';
+    $('#materia-inicio').value = m?.inicio || '';
+    $('#materia-fin').value = m?.fin || '';
+    // A una materia nueva le toca el color menos usado.
+    const usos = (c) => uni().materias.filter((x) => x.color === c).length;
+    const color = m?.color || [...datos.COLORES_MATERIA].sort((a, b) => usos(a) - usos(b))[0];
+    for (const r of $$('[name="color-materia"]')) r.checked = r.value === color;
+    $('#clases').replaceChildren(...(m?.clases || []).map(filaClase));
+    contarClases();
+    $('#materia-eliminar').hidden = !m;
+    vMateria.showModal();
+    vMateria.scrollTop = 0;
+    $('#materia-nombre').focus();
+  }
+  $('#materia-nueva').addEventListener('click', () => abrirMateria());
+
+  vMateria.querySelector('form').addEventListener('submit', (ev) => {
+    if (ev.submitter?.value === 'cancelar') return;
+    ev.preventDefault();
+    const nombre = $('#materia-nombre').value.trim();
+    if (!nombre) { reclamar($('#materia-nombre'), 'Escribe el nombre de la materia.'); return; }
+    const url = leerEnlace($('#materia-enlace'));
+    if (url === null) return;
+    const vivo = leerEnlace($('#materia-vivo'));
+    if (vivo === null) return;
+    const clases = [];
+    for (const li of $('#clases').children) {
+      const [dia, desde, hasta] = li.querySelectorAll('.campo');
+      if (!desde.value) { reclamar(desde, 'Pon la hora en que empieza.'); return; }
+      if (hasta.value && hasta.value <= desde.value) { reclamar(hasta, 'Debe terminar después de empezar.'); return; }
+      clases.push({ dia: Number(dia.value), desde: desde.value, hasta: hasta.value });
+    }
+    clases.sort((a, b) => a.dia - b.dia || a.desde.localeCompare(b.desde));
+    const inicio = clases.length ? $('#materia-inicio').value : '';
+    const fin = clases.length ? $('#materia-fin').value : '';
+    if (inicio && fin && fin < inicio) { reclamar($('#materia-fin'), 'Debe ser después de la primera clase.'); return; }
+    cambiar((e) => {
+      const { materias } = e.universidad;
+      const nueva = {
+        id: materiaAbierta || datos.nuevoId(), nombre, profesor: $('#materia-profesor').value.trim(), enlace: url, vivo, clases, inicio, fin,
+        color: $('[name="color-materia"]:checked').value,
+      };
+      const i = materias.findIndex((m) => m.id === materiaAbierta);
+      if (i >= 0) materias[i] = nueva;
+      else materias.push(nueva);
+    });
+    vMateria.close();
+    refrescar();
+  });
+  $('#materia-eliminar').addEventListener('click', async () => {
+    const m = materiaDe(materiaAbierta);
+    if (!m) return;
+    const n = uni().entregas.filter((e) => e.materia === m.id).length;
+    const si = await ui.confirmar({
+      titulo: `¿Eliminar «${m.nombre}»?`,
+      detalle: `${n ? `También se ${n === 1 ? 'borrará su entrega' : `borrarán sus ${n} entregas`}. ` : ''}No se puede deshacer.`, aceptar: 'Eliminar',
+    });
+    if (!si) return;
+    cambiar((e) => {
+      e.universidad.materias = e.universidad.materias.filter((x) => x.id !== m.id);
+      e.universidad.entregas = e.universidad.entregas.filter((x) => x.materia !== m.id);
+    });
+    vMateria.close();
+    refrescar();
+  });
+
+  /* ---------- Ventana de entrega ---------- */
+  const vEntrega = $('#editor-entrega');
+  let entregaAbierta = null;
+  $('#entrega-tipo').append(...datos.TIPOS_ENTREGA.map(([v, n]) => crear('option', { value: v }, n)));
+
+  function abrirEntrega(e) {
+    entregaAbierta = e?.id || null;
+    const { materias } = uni();
+    $('#t-entrega').textContent = e ? 'Cambiar entrega' : 'Nueva entrega o examen';
+    $('#entrega-materia').replaceChildren(...materias.map((m) => crear('option', { value: m.id }, m.nombre)), crear('option', { value: '' }, 'Sin materia'));
+    $('#entrega-materia').value = e ? e.materia : materias[0]?.id || '';
+    $('#entrega-titulo').value = e?.titulo || '';
+    $('#entrega-tipo').value = e?.tipo || 'tarea';
+    $('#entrega-fecha').value = e?.fecha || '';
+    $('#entrega-hora').value = e ? e.hora : '23:59'; // el cierre más común en un campus virtual
+    $('#entrega-enlace').value = e?.enlace || '';
+    $('#entrega-eliminar').hidden = !e;
+    vEntrega.showModal();
+    vEntrega.scrollTop = 0;
+    $('#entrega-titulo').focus();
+  }
+  $('#entrega-nueva').addEventListener('click', () => abrirEntrega());
+
+  vEntrega.querySelector('form').addEventListener('submit', (ev) => {
+    const accion = ev.submitter?.value;
+    if (accion === 'cancelar') return;
+    if (accion === 'eliminar') {
+      const id = entregaAbierta;
+      ui.quitar({ donde: (e) => e.universidad, clave: 'entregas', cuales: (x) => x.id === id, texto: 'Entrega eliminada', pintar: refrescar });
+      return;
+    }
+    ev.preventDefault();
+    const titulo = $('#entrega-titulo').value.trim();
+    const fecha = $('#entrega-fecha').value;
+    if (!titulo) { reclamar($('#entrega-titulo'), 'Escribe qué tienes que entregar.'); return; }
+    if (!fecha) { reclamar($('#entrega-fecha'), 'Elige la fecha.'); return; }
+    const url = leerEnlace($('#entrega-enlace'));
+    if (url === null) return;
+    cambiar((e) => {
+      const { entregas } = e.universidad;
+      const i = entregas.findIndex((x) => x.id === entregaAbierta);
+      const nueva = {
+        id: entregaAbierta || datos.nuevoId(), titulo, materia: $('#entrega-materia').value, tipo: $('#entrega-tipo').value,
+        fecha, hora: $('#entrega-hora').value, enlace: url, hecha: i >= 0 && entregas[i].hecha,
+      };
+      if (i >= 0) entregas[i] = nueva;
+      else entregas.push(nueva);
+    });
+    vEntrega.close();
+    refrescar();
+  });
+
+  /* ---------- Para la agenda de Hoy y Mi semana ---------- */
+  // Devuelve [{ hora, li }] con las clases en vivo y las entregas de un día.
+  function filasDe(clave) {
+    const clases = datos.clasesDe(clave).map(({ materia: m, desde, hasta }) => {
+      const url = m.vivo || m.enlace || uni().campus;
+      const partes = [crear('span', { class: 'evento-hora' }, `${desde}${hasta ? `–${hasta}` : ''}`), crear('span', {}, `Clase de ${m.nombre}${url ? ' ↗' : ''}`)];
+      let boton;
+      if (url) {
+        boton = enlace(url, '', 'evento evento-uni');
+        boton.append(...partes);
+      } else {
+        boton = crear('button', { type: 'button', class: 'evento evento-uni' }, ...partes);
+        boton.addEventListener('click', () => abrirMateria(m));
+      }
+      boton.dataset.color = m.color;
+      return { hora: desde, li: crear('li', {}, boton) };
+    });
+    const entregas = uni().entregas.filter((e) => e.fecha === clave).map((e) => {
+      const m = materiaDe(e.materia);
+      const b = crear('button', { type: 'button', class: `evento evento-uni ${e.hecha ? 'lista' : ''}`, 'data-color': m?.color || '' },
+        crear('span', { class: 'evento-hora' }, e.hora || 'Todo el día'),
+        crear('span', {}, `${TIPOS[e.tipo]}: ${e.titulo}`, ...(e.hecha ? [crear('span', { class: 'solo-lector' }, ', hecha')] : [])));
+      b.addEventListener('click', () => abrirEntrega(e));
+      return { hora: e.hora, li: crear('li', {}, b) };
+    });
+    return [...clases, ...entregas];
+  }
+
+  // Tarjeta de Hoy: lo vencido y lo de las próximas dos semanas.
+  const urgentes = () => pendientes().filter((e) => diasPara(e) <= 14);
+  function pintarHoy() {
+    const lista = urgentes();
+    $('#uni-hoy').replaceChildren(...lista.slice(0, 4).map(filaEntrega));
+    $('#uni-hoy-mas').textContent = lista.length > 4 ? `Ver las ${lista.length}` : 'Ver todo';
+  }
+
+  function pintar() {
+    if ($('[data-vista="universidad"]').hidden) return;
+    pintarEntregas();
+    pintarMaterias();
+  }
+  return { pintar, pintarHoy, filasDe, hayUrgentes: () => urgentes().length > 0 };
+})();

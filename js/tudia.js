@@ -9,13 +9,9 @@ Mi.tudia = (() => {
 
   function pintar() {
     const clave = datos.claveVista();
-    const eventos = datos.eventosDe(clave);
-    $('#tudia-eventos').replaceChildren(...eventos.map((e) => {
-      const b = crear('button', { type: 'button', class: 'evento' }, Mi.semana.horaDe(e), crear('span', {}, e.texto));
-      b.addEventListener('click', () => Mi.semana.abrir(e, clave));
-      return crear('li', {}, b);
-    }));
-    $('#tudia-sin-eventos').hidden = eventos.length > 0;
+    const filas = Mi.semana.filasDe(clave);
+    $('#tudia-eventos').replaceChildren(...filas);
+    $('#tudia-sin-eventos').hidden = filas.length > 0;
 
     const { habitos } = datos.estado.listas;
     const marcas = datos.dia(clave).habitos || {};

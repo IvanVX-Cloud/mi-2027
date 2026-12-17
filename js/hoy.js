@@ -182,6 +182,7 @@ Mi.hoy = (() => {
     Mi.listas.pintar();
     Mi.medallas.pintar();
     Mi.tudia.pintar();
+    Mi.universidad.pintarHoy();
     Mi.tarjetas.acomodar();
     Mi.respaldo.pintar();
     Mi.habitos.pintar();
