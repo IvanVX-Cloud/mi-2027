@@ -3,31 +3,31 @@ window.Mi = window.Mi || {};
 
 Mi.actividad = (() => {
   const { datos, led, ui } = Mi;
-  const { $, crear, numero, cambiar, cambiarHoy, llenar } = ui;
-  const diaDeHoy = () => datos.dia(datos.claveHoy());
+  const { $, crear, numero, cambiar, cambiarDia, llenar } = ui;
+  const diaVisto = () => datos.dia(datos.claveVista());
 
   /* ---------- Ejercicio ---------- */
   const TOPE_PASOS = 100000;
   const formatoDia = new Intl.DateTimeFormat('es', { weekday: 'long' });
 
   function pintarEjercicio() {
-    const dia = diaDeHoy();
+    const dia = diaVisto();
     const { pasos: metaPasos, diasEjercicio } = datos.estado.metas;
     $('#ejercicio-hecho').checked = dia.ejercicio === true;
 
     let hechos = 0;
-    $('#semana-ejercicio').replaceChildren(...datos.semanaDe(datos.fechaDelDia()).map((fecha, i) => {
+    $('#semana-ejercicio').replaceChildren(...datos.semanaDe(datos.fechaVista()).map((fecha, i) => {
       const clave = datos.clave(fecha);
       const hecho = datos.dia(clave).ejercicio === true;
       if (hecho) hechos++;
-      const li = crear('li', { class: `${hecho ? 'hecho' : ''} ${clave === datos.claveHoy() ? 'es-hoy' : ''}` },
+      const li = crear('li', { class: `${hecho ? 'hecho' : ''} ${clave === datos.claveVista() ? 'es-hoy' : ''}` },
         crear('span', { 'aria-hidden': 'true' }, 'LMMJVSD'[i]),
         crear('span', { class: 'solo-lector' }, `${formatoDia.format(fecha)}: ${hecho ? 'hecho' : 'sin marcar'}`));
       return li;
     }));
     $('#semana-estado').textContent = hechos >= diasEjercicio
       ? `¡Meta semanal cumplida! ${hechos} de ${diasEjercicio} días`
-      : `${hechos} de ${diasEjercicio} días esta semana`;
+      : `${hechos} de ${diasEjercicio} días ${datos.viendoHoy() ? 'esta' : 'esa'} semana`;
 
     const pasos = dia.pasos || 0;
     led.pintar($('#led-pasos'), String(pasos), `${pasos} pasos`);
@@ -36,14 +36,14 @@ Mi.actividad = (() => {
     $('#pasos-total').value = pasos || '';
   }
 
-  const ponerPasos = (n) => cambiarHoy((d) => { d.pasos = Math.min(TOPE_PASOS, Math.max(0, Math.round(n) || 0)); });
-  $('#ejercicio-hecho').addEventListener('change', (ev) => cambiarHoy((d) => {
+  const ponerPasos = (n) => cambiarDia((d) => { d.pasos = Math.min(TOPE_PASOS, Math.max(0, Math.round(n) || 0)); });
+  $('#ejercicio-hecho').addEventListener('change', (ev) => cambiarDia((d) => {
     if (ev.target.checked) d.ejercicio = true;
     else delete d.ejercicio;
   }));
   $('#pasos-total').addEventListener('change', (ev) => ponerPasos(Number(ev.target.value)));
-  $('#pasos-500').addEventListener('click', () => ponerPasos((diaDeHoy().pasos || 0) + 500));
-  $('#pasos-1000').addEventListener('click', () => ponerPasos((diaDeHoy().pasos || 0) + 1000));
+  $('#pasos-500').addEventListener('click', () => ponerPasos((diaVisto().pasos || 0) + 500));
+  $('#pasos-1000').addEventListener('click', () => ponerPasos((diaVisto().pasos || 0) + 1000));
 
   /* ---------- Rutina ---------- */
   const TOPE_RUTINA = 12;
@@ -51,7 +51,7 @@ Mi.actividad = (() => {
 
   function pintarRutina() {
     const { rutina } = datos.estado;
-    const { rutina: marcas = {} } = diaDeHoy();
+    const { rutina: marcas = {} } = diaVisto();
     const hechas = rutina.filter((r) => marcas[r.id] === true).length;
     $('#rutina-cuenta').textContent = rutina.length ? `${hechas} de ${rutina.length}` : '';
     $('#rutina-editar').textContent = editando ? 'Listo' : 'Editar';
@@ -66,7 +66,7 @@ Mi.actividad = (() => {
         crear('span', { class: 'ficha-hora' }), crear('span', {}, r.texto));
       led.pintar(b.firstElementChild, r.hora);
       b.addEventListener('click', () => {
-        cambiarHoy((d) => { d.rutina = { ...d.rutina, [r.id]: !hecha }; });
+        cambiarDia((d) => { d.rutina = { ...d.rutina, [r.id]: !hecha }; });
         $(`[data-ficha="${r.id}"]`)?.focus({ preventScroll: true }); // la ficha se volvió a dibujar
       });
       return b;
@@ -95,9 +95,7 @@ Mi.actividad = (() => {
         texto.value = datos.estado.rutina.find((x) => x.id === r.id)?.texto || limpio;
       });
       quitar.addEventListener('click', () => {
-        cambiar((e) => { e.rutina = e.rutina.filter((x) => x.id !== r.id); });
-        pintarEdicion();
-        pintarRutina();
+        ui.quitar({ clave: 'rutina', cuales: (x) => x.id === r.id, texto: `Quitaste «${r.texto}»`, pintar: () => { pintarEdicion(); Mi.hoy.pintar(); } });
         $('#rutina-agregar').focus();
       });
       return crear('li', {}, hora, texto, quitar);
@@ -121,7 +119,7 @@ Mi.actividad = (() => {
   const sumar = (lista = []) => lista.reduce((a, b) => a + b, 0);
 
   function pintarLectura() {
-    const paginas = sumar(diaDeHoy().lectura);
+    const paginas = sumar(diaVisto().lectura);
     const meta = datos.estado.metas.paginas;
     const faltan = meta - paginas;
     led.pintar($('#led-paginas'), String(paginas), `${paginas} páginas`);
@@ -133,9 +131,9 @@ Mi.actividad = (() => {
     for (const b of document.querySelectorAll('[data-paginas]')) b.disabled = paginas + Number(b.dataset.paginas) > TOPE_PAGINAS;
   }
   for (const b of document.querySelectorAll('[data-paginas]')) {
-    b.addEventListener('click', () => cambiarHoy((d) => { d.lectura = [...(d.lectura || []), Number(b.dataset.paginas)]; }));
+    b.addEventListener('click', () => cambiarDia((d) => { d.lectura = [...(d.lectura || []), Number(b.dataset.paginas)]; }));
   }
-  $('#paginas-deshacer').addEventListener('click', () => cambiarHoy((d) => { d.lectura = (d.lectura || []).slice(0, -1); }));
+  $('#paginas-deshacer').addEventListener('click', () => cambiarDia((d) => { d.lectura = (d.lectura || []).slice(0, -1); }));
 
   return {
     pintar() {

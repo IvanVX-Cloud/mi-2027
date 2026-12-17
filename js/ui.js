@@ -5,13 +5,41 @@ Mi.ui = (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
 
+  // Mensaje breve. Con `deshacer`, dura más y ofrece ese botón.
   let temporizador;
-  function avisar(texto) {
+  function avisar(texto, deshacer) {
     const m = $('#mensaje');
-    m.textContent = texto;
+    const cerrar = () => m.classList.remove('visible');
+    m.replaceChildren(crear('span', {}, texto));
+    if (deshacer) {
+      const b = crear('button', { type: 'button' }, 'Deshacer');
+      b.addEventListener('click', () => { cerrar(); deshacer(); }, { once: true });
+      m.append(b);
+    }
     m.classList.add('visible');
     clearTimeout(temporizador);
-    temporizador = setTimeout(() => m.classList.remove('visible'), 3500);
+    temporizador = setTimeout(cerrar, deshacer ? 8000 : 3500);
+  }
+
+  // Quita elementos de una lista guardada y ofrece deshacerlo.
+  // `donde` dice qué objeto la contiene; `cuales` elige los que se van.
+  function quitar({ donde = (e) => e, clave, cuales, texto, pintar }) {
+    const antes = [...donde(Mi.datos.estado)[clave]];
+    const ok = cambiar((e) => { donde(e)[clave] = antes.filter((x) => !cuales(x)); });
+    pintar();
+    if (!ok) return;
+    avisar(texto, () => {
+      cambiar((e) => {
+        // Cada cosa vuelve a su lugar, sin perder lo que se agregó o cambió mientras tanto.
+        const ahora = donde(e)[clave];
+        const de = (id) => ahora.find((x) => x.id === id);
+        donde(e)[clave] = [
+          ...antes.filter((x) => cuales(x) || de(x.id)).map((x) => de(x.id) || x),
+          ...ahora.filter((x) => !antes.some((y) => y.id === x.id)),
+        ];
+      });
+      pintar();
+    });
   }
 
   function cambiar(fn) {
@@ -20,10 +48,10 @@ Mi.ui = (() => {
     return ok;
   }
 
-  // Cambia los registros de hoy y vuelve a dibujar las tarjetas.
-  function cambiarHoy(fn) {
+  // Cambia los registros del día que se está viendo y vuelve a dibujar las tarjetas.
+  function cambiarDia(fn) {
     Mi.medallas.celebrar(() => cambiar((e) => {
-      const clave = Mi.datos.claveHoy();
+      const clave = Mi.datos.claveVista();
       e.dias[clave] = e.dias[clave] || {};
       fn(e.dias[clave]);
     }));
@@ -58,5 +86,5 @@ Mi.ui = (() => {
 
   const numero = new Intl.NumberFormat('es', { maximumFractionDigits: 2, useGrouping: 'always' });
 
-  return { $, $$, avisar, cambiar, cambiarHoy, confirmar, crear, llenar, numero: (n) => numero.format(n) };
+  return { $, $$, avisar, cambiar, cambiarDia, confirmar, crear, llenar, quitar, numero: (n) => numero.format(n) };
 })();

@@ -44,15 +44,45 @@
           </div>
           <div class="lado-reloj">
             <div class="reloj" id="reloj"></div>
-            <button type="button" class="boton boton-suave" id="modo-minimo" aria-pressed="false">Modo mínimo</button>
+            <div class="botones-portada">
+              <button type="button" class="boton boton-suave" id="modo-minimo" aria-pressed="false">Modo mínimo</button>
+              <button type="button" class="boton boton-suave" id="personalizar">Elegir tarjetas</button>
+            </div>
           </div>
-          <p class="aviso-minimo" id="aviso-minimo" hidden>Hoy basta con lo básico. Tus rachas no se cortan, y mañana vuelven todas las tarjetas.</p>
+          <p class="aviso-minimo" id="aviso-minimo" hidden data-hoy="Hoy basta con lo básico. Tus rachas no se cortan, y mañana vuelven todas las tarjetas." data-pasado="Ese día está en modo mínimo: no corta tus rachas."></p>
         </header>
+        <div class="tarjeta vidrio aviso-respaldo solo-normal solo-hoy" id="aviso-respaldo" hidden>
+          <p><strong id="texto-respaldo"></strong> Si se borran los datos del navegador, es la única forma de recuperarlos.</p>
+          <div class="acciones">
+            <button type="button" class="boton boton-fuerte" id="recordar-exportar">Exportar ahora</button>
+            <button type="button" class="boton boton-suave" id="recordar-luego">Más tarde</button>
+          </div>
+        </div>
+        <div class="selector-dia" role="group" aria-label="Día en que anotas">
+          <button type="button" class="boton boton-suave redondo" id="dia-antes" aria-label="Día anterior">‹</button>
+          <p role="status"><span>Estás anotando en</span> <strong id="dia-visto">Hoy</strong></p>
+          <button type="button" class="boton boton-suave redondo" id="dia-despues" aria-label="Día siguiente">›</button>
+          <button type="button" class="boton boton-fuerte" id="dia-hoy" hidden>Volver a hoy</button>
+        </div>
+        <p class="vacio-grafico" id="sin-tarjetas" hidden>No hay tarjetas a la vista. Toca Elegir tarjetas para mostrar alguna.</p>
         <div class="tablero">
-          <article class="tarjeta vidrio t-energia">
+          <article class="tarjeta vidrio t-tudia" data-tarjeta="tudia">
+            <div>
+              <div class="fila-titulo"><h2>Agenda</h2><button type="button" class="enlace" id="tudia-evento">Agregar evento</button></div>
+              <p class="nota" id="tudia-sin-eventos" data-hoy="No tienes eventos hoy." data-pasado="No hubo eventos ese día."></p>
+              <ul class="tudia-eventos" id="tudia-eventos"></ul>
+            </div>
+            <div>
+              <div class="fila-titulo"><h2>Mis hábitos</h2><span class="nota" id="tudia-cuenta"></span></div>
+              <p class="nota" id="tudia-sin-habitos">Aún no tienes hábitos propios. <a href="#habitos">Crear uno</a></p>
+              <ul class="marcas" id="tudia-habitos"></ul>
+            </div>
+          </article>
+
+          <article class="tarjeta vidrio t-energia" data-tarjeta="energia">
             <div class="energia-hoy">
               <h2>Energía</h2>
-              <p class="nota" id="pregunta-animo">¿Cómo te sientes hoy?</p>
+              <p class="nota" id="pregunta-animo" data-hoy="¿Cómo te sientes hoy?" data-pasado="¿Cómo te sentiste ese día?"></p>
               <div class="caras" id="caras" role="group" aria-labelledby="pregunta-animo"></div>
             </div>
             <div class="energia-historia solo-normal">
@@ -80,10 +110,10 @@
             </div>
           </article>
 
-          <article class="tarjeta vidrio t-sueno">
+          <article class="tarjeta vidrio t-sueno" data-tarjeta="sueno">
             <div>
               <h2>Sueño</h2>
-              <p class="nota" id="pregunta-sueno">¿Cuánto dormiste anoche?</p>
+              <p class="nota" id="pregunta-sueno" data-hoy="¿Cuánto dormiste anoche?" data-pasado="¿Cuánto dormiste la noche anterior?"></p>
               <div class="dial" id="dial" role="slider" tabindex="0" aria-labelledby="pregunta-sueno" aria-valuemin="0" aria-valuemax="12">
                 <svg viewBox="0 0 240 240" aria-hidden="true">
                   <defs><mask id="puntos-dial" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><circle class="dial-puntos" cx="120" cy="120" r="92" pathLength="12"/></mask></defs>
@@ -107,7 +137,7 @@
             <div class="solo-normal" data-lista="buenos"></div>
           </article>
 
-          <article class="tarjeta vidrio t-agua">
+          <article class="tarjeta vidrio t-agua" data-tarjeta="agua">
             <h2>Agua</h2>
             <div class="agua">
               <svg class="vaso" viewBox="0 0 160 200" aria-hidden="true">
@@ -140,7 +170,7 @@
             <div id="una-tarea"></div>
           </article>
 
-          <article class="tarjeta vidrio t-ejercicio solo-normal">
+          <article class="tarjeta vidrio t-ejercicio" data-tarjeta="ejercicio">
             <div>
               <h2>Ejercicio</h2>
               <label class="fila-interruptor">
@@ -163,11 +193,15 @@
             </div>
           </article>
 
-          <article class="tarjeta vidrio t-foco solo-normal">
+          <article class="tarjeta vidrio t-foco" data-tarjeta="foco">
             <h2>Foco</h2>
-            <div class="led-foco" id="led-foco"></div>
-            <div class="barra" id="foco-barra" aria-hidden="true"><i></i></div>
-            <div class="acciones">
+            <div class="led-foco solo-hoy" id="led-foco"></div>
+            <div class="barra solo-hoy" id="foco-barra" aria-hidden="true"><i></i></div>
+            <div class="acciones solo-pasado">
+              <button type="button" class="boton boton-suave redondo" id="foco-menos" aria-label="Un bloque menos">−</button>
+              <button type="button" class="boton boton-suave redondo" id="foco-mas" aria-label="Un bloque más">+</button>
+            </div>
+            <div class="acciones solo-hoy">
               <button type="button" class="boton boton-fuerte" id="foco-empezar">Empezar</button>
               <button type="button" class="boton boton-suave" id="foco-reiniciar">Reiniciar</button>
             </div>
@@ -175,7 +209,7 @@
             <p id="foco-estado"></p>
           </article>
 
-          <article class="tarjeta vidrio t-rutina solo-normal">
+          <article class="tarjeta vidrio t-rutina" data-tarjeta="rutina">
             <div class="fila-titulo">
               <h2>Rutina de ejercicio</h2>
               <span id="rutina-cuenta"></span>
@@ -188,7 +222,7 @@
             </div>
           </article>
 
-          <article class="tarjeta vidrio t-lectura solo-normal">
+          <article class="tarjeta vidrio t-lectura" data-tarjeta="lectura">
             <h2>Lectura</h2>
             <div class="led-alto" id="led-paginas"></div>
             <p id="paginas-meta"></p>
@@ -202,16 +236,14 @@
             </div>
           </article>
 
-          <div class="listas solo-normal">
-            <article class="tarjeta vidrio" data-lista="tareas"></article>
-            <article class="tarjeta vidrio" data-lista="gente"></article>
-            <article class="tarjeta vidrio" data-lista="mente"></article>
-            <article class="tarjeta vidrio" data-lista="proyectos"></article>
-          </div>
+          <article class="tarjeta vidrio t-lista" data-lista="tareas" data-tarjeta="tareas"></article>
+          <article class="tarjeta vidrio t-lista" data-lista="gente" data-tarjeta="gente"></article>
+          <article class="tarjeta vidrio t-lista" data-lista="mente" data-tarjeta="mente"></article>
+          <article class="tarjeta vidrio t-lista" data-lista="proyectos" data-tarjeta="proyectos"></article>
 
-          <article class="tarjeta vidrio solo-normal" data-lista="rachas"></article>
+          <article class="tarjeta vidrio" data-lista="rachas" data-tarjeta="rachas"></article>
 
-          <article class="tarjeta vidrio solo-normal">
+          <article class="tarjeta vidrio" data-tarjeta="medallas">
             <h2>Medallas</h2>
             <p class="nota" id="medallas-cuenta"></p>
             <ul class="medallas" id="medallas"></ul>
@@ -219,7 +251,7 @@
         </div>
       </section>
 
-      <!-- PANTALLAS QUE LLEGAN DESPUÉS -->
+      <!-- MI SEMANA -->
       <section class="vista" data-vista="semana" aria-labelledby="t-semana" hidden>
         <div class="cabeza">
           <h1 id="t-semana" tabindex="-1">Mi semana</h1>
@@ -233,7 +265,7 @@
         <ul class="agenda" id="agenda"></ul>
         <div class="tarjeta vidrio">
           <h2>Resumen de hábitos</h2>
-          <p class="nota">Cada luz es un día en que cumpliste tu meta.</p>
+          <p class="nota">Cada luz es un día en que cumpliste tu meta. Para corregir un día, toca su número arriba.</p>
           <table class="resumen">
             <thead><tr><td></td><th scope="col" aria-label="lunes">L</th><th scope="col" aria-label="martes">M</th><th scope="col" aria-label="miércoles">M</th><th scope="col" aria-label="jueves">J</th><th scope="col" aria-label="viernes">V</th><th scope="col" aria-label="sábado">S</th><th scope="col" aria-label="domingo">D</th><td></td></tr></thead>
             <tbody id="resumen-filas"></tbody>
@@ -329,10 +361,11 @@
           </article>
           <article class="tarjeta vidrio">
             <h3>Respaldo</h3>
-            <p class="nota">Tus datos viven solo en este navegador. Exporta una copia de vez en cuando para no perderlos.</p>
+            <p class="nota">Tus datos viven solo en este navegador. <span id="ultimo-respaldo"></span></p>
             <div class="acciones">
               <button type="button" class="boton boton-fuerte" id="exportar">Exportar</button>
               <button type="button" class="boton boton-suave" id="importar">Importar</button>
+              <button type="button" class="enlace" id="deshacer-importar" hidden>Deshacer la importación</button>
               <input type="file" id="archivo" accept=".json,application/json" hidden>
             </div>
           </article>
@@ -411,6 +444,18 @@
     </form>
   </dialog>
 
+  <dialog id="editor-tarjetas" aria-labelledby="t-tarjetas">
+    <form method="dialog">
+      <h2 id="t-tarjetas">Elige tus tarjetas</h2>
+      <p>Marca las que quieres ver en Hoy y cambia su orden. Esconder una no borra lo que anotaste, pero su medalla deja de contar.</p>
+      <ul class="orden-tarjetas" id="orden-tarjetas"></ul>
+      <div class="acciones">
+        <button class="boton boton-fuerte">Listo</button>
+        <button type="button" class="boton boton-suave" id="tarjetas-original">Volver al original</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="confirmar" aria-labelledby="t-confirmar">
     <form method="dialog">
       <h2 id="t-confirmar">¿Continuar?</h2>
@@ -432,6 +477,9 @@
   <script src="js/listas.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/semana.js"></script>
+  <script src="js/tudia.js"></script>
+  <script src="js/tarjetas.js"></script>
+  <script src="js/respaldo.js"></script>
   <script src="js/notas.js"></script>
   <script src="js/metas.js"></script>
   <script src="js/energia.js"></script>

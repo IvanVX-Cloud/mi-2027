@@ -134,6 +134,20 @@ Mi.datos = (() => {
     });
   }
 
+  // Tarjetas de Hoy, en su orden original.
+  const TARJETAS = [['tudia', 'Tu día'], ['energia', 'Energía'], ['sueno', 'Sueño'], ['agua', 'Agua'], ['ejercicio', 'Ejercicio'], ['foco', 'Foco'],
+    ['rutina', 'Rutina de ejercicio'], ['lectura', 'Lectura'], ['tareas', 'Tareas rápidas'], ['gente', 'Gente que quiero'], ['mente', 'Mente tranquila'],
+    ['proyectos', 'Proyectos'], ['rachas', 'Rachas'], ['medallas', 'Medallas']];
+  function limpiarTarjetas(origen) {
+    const ids = TARJETAS.map(([id]) => id);
+    const lista = [];
+    for (const t of Array.isArray(origen) ? origen : []) {
+      if (esObjeto(t) && ids.includes(t.id) && !lista.some((x) => x.id === t.id)) lista.push({ id: t.id, ver: t.ver !== false });
+    }
+    for (const id of ids) if (!lista.some((x) => x.id === id)) lista.push({ id, ver: true });
+    return lista;
+  }
+
   function limpiarRutina(origen) {
     if (!Array.isArray(origen)) return RUTINA_INICIAL.map((r) => ({ ...r }));
     const usados = new Set();
@@ -168,6 +182,7 @@ Mi.datos = (() => {
       rueda: limpiarRueda(x.rueda),
       metasAno: limpiarMetasAno(x.metasAno),
       top10: limpiarTop10(x.top10),
+      tarjetas: limpiarTarjetas(x.tarjetas),
       dias: limpiarDias(x.dias),
     };
   }
@@ -188,6 +203,7 @@ Mi.datos = (() => {
   }
 
   let estado = leer();
+  let vista = null; // día pasado que se está viendo en Hoy, o null si es hoy
 
   function escribir(nuevo) {
     try {
@@ -208,6 +224,7 @@ Mi.datos = (() => {
     TOPE_NOTAS,
     AREAS,
     TOPE_METAS,
+    TARJETAS,
     recargar() { estado = leer(); },
 
     // Aplica un cambio y lo guarda. Devuelve false si el navegador no dejó guardar.
@@ -243,6 +260,20 @@ Mi.datos = (() => {
     },
 
     claveHoy() { return this.clave(this.fechaDelDia()); },
+
+    // El día que se ve en Hoy: hoy mismo, o uno pasado para corregirlo.
+    claveVista() { return vista !== null && vista < this.claveHoy() ? vista : this.claveHoy(); },
+    fechaVista() {
+      const [a, m, d] = this.claveVista().split('-').map(Number);
+      return new Date(a, m - 1, d);
+    },
+    viendoHoy() { return this.claveVista() === this.claveHoy(); },
+    verDia(clave) { vista = clave !== null && clave < this.claveHoy() ? clave : null; },
+
+    // Eventos de un día, por hora. Los que no tienen hora van primero.
+    eventosDe(clave) { return estado.eventos.filter((e) => e.fecha === clave).sort((a, b) => a.hora.localeCompare(b.hora)); },
+    tarjetaVisible(id) { return estado.tarjetas.some((t) => t.id === id && t.ver); },
+
     // Registros de un día (vacío si no hay). Para cambiarlos se usa `cambiar`.
     dia(clave) { return estado.dias[clave] || {}; },
 

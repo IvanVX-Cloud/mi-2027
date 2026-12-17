@@ -20,6 +20,7 @@ Mi.habitos = (() => {
       dia.habitos = { ...dia.habitos, [id]: valor };
     });
     Mi.listas.pintar();
+    Mi.tudia.pintar();
     pintar();
   }
 
@@ -80,5 +81,5 @@ Mi.habitos = (() => {
   $('#mes-antes').addEventListener('click', () => { salto--; pintar(); });
   $('#mes-despues').addEventListener('click', () => { salto = Math.min(0, salto + 1); pintar(); });
 
-  return { fila, pintar, elegir(id) { elegido = id; } };
+  return { fila, pintar, marcar };
 })();

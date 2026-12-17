@@ -3,8 +3,8 @@ window.Mi = window.Mi || {};
 
 Mi.listas = (() => {
   const { datos, led, ui } = Mi;
-  const { $, crear, cambiar, cambiarHoy } = ui;
-  const diaDeHoy = () => datos.dia(datos.claveHoy());
+  const { $, crear, cambiar, cambiarDia } = ui;
+  const diaVisto = () => datos.dia(datos.claveVista());
 
   // `campo`: dónde se anota la marca de cada día. Sin `campo`, la marca queda hasta que la quites.
   const LISTAS = [
@@ -18,11 +18,11 @@ Mi.listas = (() => {
       ayuda: 'Marca los de hoy, o toca uno para ver su mes.', alCambiar: () => Mi.habitos.pintar() },
   ];
   const items = (lista) => datos.estado.listas[lista.clave];
-  const marcado = (lista, item) => (lista.campo ? diaDeHoy()[lista.campo]?.[item.id] === true : Boolean(item.hecha));
+  const marcado = (lista, item) => (lista.campo ? diaVisto()[lista.campo]?.[item.id] === true : Boolean(item.hecha));
 
   function marcar(lista, item, valor) {
     if (lista.campo) {
-      cambiarHoy((d) => { d[lista.campo] = { ...d[lista.campo], [item.id]: valor }; });
+      cambiarDia((d) => { d[lista.campo] = { ...d[lista.campo], [item.id]: valor }; });
       return;
     }
     cambiar((e) => {
@@ -99,6 +99,13 @@ Mi.listas = (() => {
     const limpiar = crear('button', { type: 'button', class: 'enlace' }, 'Quitar las hechas');
     caja.append(crear('div', { class: 'fila-titulo' }, titulo, editar), cuenta, filas, form, limpiar);
 
+    function repintar() {
+      dibujar(true);
+      pintarUnaTarea();
+      lista.alCambiar?.();
+    }
+    const quitarCon = (cuales, texto) => ui.quitar({ donde: (e) => e.listas, clave: lista.clave, cuales, texto, pintar: repintar });
+
     function filaEdicion(item) {
       const texto = crear('input', { type: 'text', class: 'campo', maxlength: 80, 'aria-label': 'Cambiar texto' });
       const quitar = crear('button', { type: 'button', class: 'boton boton-suave redondo', 'aria-label': `Quitar ${item.texto}` }, '×');
@@ -111,17 +118,20 @@ Mi.listas = (() => {
       });
       quitar.addEventListener('click', async () => {
         // Rachas y hábitos tienen historia: se pregunta antes de perderla.
-        if (lista.campoDia && datos.racha(lista.campoDia, item.id).record > 0) {
+        const conHistoria = lista.campoDia && datos.racha(lista.campoDia, item.id).record > 0;
+        if (conHistoria) {
           const si = await ui.confirmar({ titulo: `¿Quitar «${item.texto}»?`, detalle: 'También perderás sus días marcados. No se puede deshacer.', aceptar: 'Quitar' });
           if (!si) return;
         }
-        cambiar((e) => {
-          e.listas[lista.clave] = e.listas[lista.clave].filter((i) => i.id !== item.id);
-          if (lista.campoDia) for (const d of Object.values(e.dias)) delete d[lista.campoDia]?.[item.id];
-        });
-        dibujar(true);
-        pintarUnaTarea();
-        lista.alCambiar?.();
+        if (conHistoria) {
+          cambiar((e) => {
+            e.listas[lista.clave] = e.listas[lista.clave].filter((i) => i.id !== item.id);
+            for (const d of Object.values(e.dias)) delete d[lista.campoDia]?.[item.id];
+          });
+          repintar();
+        } else {
+          quitarCon((i) => i.id === item.id, `Quitaste «${item.texto}»`);
+        }
         campo.focus();
       });
       return crear('li', { class: 'fila-editar' }, texto, quitar);
@@ -140,7 +150,7 @@ Mi.listas = (() => {
       editar.setAttribute('aria-label', `${editando ? 'Terminar de editar' : 'Editar'} ${lista.titulo}`);
       cuenta.textContent = !todos.length ? lista.vacio
         : lista.fila ? (editando ? `Puedes tener hasta ${tope}.` : lista.ayuda)
-        : `${hechos} de ${todos.length}${lista.campo ? ' hoy' : ''}`;
+        : `${hechos} de ${todos.length}${!lista.campo ? '' : datos.viendoHoy() ? ' hoy' : ' ese día'}`;
       form.hidden = lista.soloAlEditar && !editando;
       campo.disabled = mas.disabled = todos.length >= tope;
       campo.placeholder = todos.length >= tope ? 'Lista llena' : lista.ejemplo;
@@ -154,14 +164,10 @@ Mi.listas = (() => {
       if (!texto || items(lista).length >= tope) return;
       cambiar((e) => { e.listas[lista.clave].push({ id: datos.nuevoId(), texto }); });
       campo.value = '';
-      dibujar(true);
-      pintarUnaTarea();
-      lista.alCambiar?.();
+      repintar();
     });
     limpiar.addEventListener('click', () => {
-      cambiar((e) => { e.listas[lista.clave] = e.listas[lista.clave].filter((i) => !i.hecha); });
-      dibujar(true);
-      pintarUnaTarea();
+      quitarCon((i) => Boolean(i.hecha), 'Quitaste las hechas');
       campo.focus();
     });
     return dibujar;

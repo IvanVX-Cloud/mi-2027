@@ -3,16 +3,16 @@ window.Mi = window.Mi || {};
 
 Mi.hoy = (() => {
   const { datos, led, ui } = Mi;
-  const { $, $$, crear, numero, cambiarHoy } = ui;
+  const { $, $$, crear, numero, cambiarDia } = ui;
 
-  const diaDeHoy = () => datos.dia(datos.claveHoy());
+  const diaVisto = () => datos.dia(datos.claveVista());
 
   /* ---------- Agua ---------- */
   const TOPE_VASOS = 40;
   const sumarAgua = (dia) => (dia.agua || []).reduce((a, b) => a + b, 0);
 
   function pintarAgua() {
-    const vasos = sumarAgua(diaDeHoy());
+    const vasos = sumarAgua(diaVisto());
     const meta = datos.estado.metas.vasos;
     const lleno = Math.min(1, vasos / meta);
     // En el dibujo, 200 es el vaso vacío y 28 el vaso lleno.
@@ -29,10 +29,10 @@ Mi.hoy = (() => {
     $('#agua-botella').disabled = vasos + 2 > TOPE_VASOS;
   }
 
-  const beber = (cantidad) => cambiarHoy((d) => { d.agua = [...(d.agua || []), cantidad]; });
+  const beber = (cantidad) => cambiarDia((d) => { d.agua = [...(d.agua || []), cantidad]; });
   $('#agua-vaso').addEventListener('click', () => beber(1));
   $('#agua-botella').addEventListener('click', () => beber(2));
-  $('#agua-deshacer').addEventListener('click', () => cambiarHoy((d) => { d.agua = (d.agua || []).slice(0, -1); }));
+  $('#agua-deshacer').addEventListener('click', () => cambiarDia((d) => { d.agua = (d.agua || []).slice(0, -1); }));
 
   /* ---------- Sueño ---------- */
   const HORAS = 12; // una vuelta completa
@@ -41,7 +41,7 @@ Mi.hoy = (() => {
   let arrastre = null; // valor mientras se mueve el dedo
 
   function pintarSueno() {
-    const v = arrastre !== null ? arrastre : diaDeHoy().sueno;
+    const v = arrastre !== null ? arrastre : diaVisto().sueno;
     const hay = typeof v === 'number';
     const { suenoMin: min, suenoMax: max } = datos.estado.metas;
     const rango = min === max ? `${numero(min)} h` : `${numero(min)} a ${numero(max)} h`;
@@ -69,14 +69,14 @@ Mi.hoy = (() => {
   }
 
   function ponerSueno(v) {
-    cambiarHoy((d) => {
+    cambiarDia((d) => {
       if (v === null) delete d.sueno;
       else d.sueno = Math.min(HORAS, Math.max(0, v));
     });
   }
   // Si aún no hay registro, los botones parten desde el mínimo de la meta.
   function moverSueno(delta) {
-    const v = diaDeHoy().sueno;
+    const v = diaVisto().sueno;
     ponerSueno(typeof v === 'number' ? v + delta : datos.estado.metas.suenoMin);
   }
 
@@ -129,21 +129,50 @@ Mi.hoy = (() => {
   ANIMOS.forEach((nombre, i) => {
     const b = crear('button', { type: 'button', class: 'cara', 'data-animo': i + 1 });
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9.5v.5M15 9.5v.5"/><path d="${BOCAS[i]}"/></svg><span>${nombre}</span>`;
-    b.addEventListener('click', () => cambiarHoy((d) => {
+    b.addEventListener('click', () => cambiarDia((d) => {
       if (d.animo === i + 1) delete d.animo; // tocar otra vez lo quita
       else d.animo = i + 1;
     }));
     $('#caras').append(b);
   });
   function pintarAnimo() {
-    const { animo } = diaDeHoy();
+    const { animo } = diaVisto();
     for (const b of $$('[data-animo]')) b.setAttribute('aria-pressed', Number(b.dataset.animo) === animo);
+  }
+
+  /* ---------- Día que se está viendo ---------- */
+  const formatoDia = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  const formatoConAno = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  function moverDia(n) {
+    const f = datos.fechaVista();
+    datos.verDia(datos.clave(new Date(f.getFullYear(), f.getMonth(), f.getDate() + n)));
+    pintar();
+  }
+  $('#dia-antes').addEventListener('click', () => moverDia(-1));
+  $('#dia-despues').addEventListener('click', () => moverDia(1));
+  $('#dia-hoy').addEventListener('click', () => {
+    datos.verDia(null);
+    pintar();
+    $('#dia-antes').focus({ preventScroll: true });
+  });
+  function pintarDia() {
+    const esHoy = datos.viendoHoy();
+    const fecha = datos.fechaVista();
+    const hoy = datos.fechaDelDia();
+    const ayer = datos.clave(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1));
+    const texto = (fecha.getFullYear() === hoy.getFullYear() ? formatoDia : formatoConAno).format(fecha).replace(',', '');
+    $('#dia-visto').textContent = esHoy ? 'Hoy' : datos.claveVista() === ayer ? `Ayer, ${texto.replace(/^\S+ /, '')}` : texto;
+    $('#dia-despues').disabled = esHoy;
+    $('#dia-hoy').hidden = esHoy;
+    $('[data-vista="hoy"]').classList.toggle('pasado', !esHoy);
+    for (const e of $$('[data-pasado]')) e.textContent = esHoy ? e.dataset.hoy : e.dataset.pasado;
   }
 
   /* ---------- Todo ---------- */
   let clavePintada = '';
   function pintar() {
     clavePintada = datos.claveHoy();
+    pintarDia();
     pintarAgua();
     pintarSueno();
     pintarAnimo();
@@ -152,6 +181,9 @@ Mi.hoy = (() => {
     Mi.foco.pintar();
     Mi.listas.pintar();
     Mi.medallas.pintar();
+    Mi.tudia.pintar();
+    Mi.tarjetas.acomodar();
+    Mi.respaldo.pintar();
     Mi.habitos.pintar();
     Mi.semana.pintar();
   }

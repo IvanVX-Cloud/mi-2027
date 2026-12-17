@@ -138,8 +138,9 @@ h3 { margin: 0; font-size: 1rem; font-weight: 620; }
 .tarjeta .nota { margin-top: 4px; color: var(--tinta-2); }
 .tarjeta .nota-chica { font-size: .875rem; margin: 2px 0 8px; }
 .estado { margin-top: 14px; font-weight: 600; }
-.tablero { display: grid; gap: var(--hueco); grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
-.t-energia { grid-column: 1 / -1; display: grid; gap: 28px 40px; grid-template-columns: minmax(0, 310px) minmax(0, 1fr); }
+.tablero { display: grid; gap: var(--hueco) 0; grid-template-columns: repeat(20, minmax(0, 1fr)); margin: 0 calc(var(--hueco) / -2); }
+.tablero > * { grid-column: span var(--partes, 20); margin: 0 calc(var(--hueco) / 2); min-width: 0; }
+.t-energia { display: grid; gap: 28px 40px; grid-template-columns: minmax(0, 310px) minmax(0, 1fr); }
 .t-sueno { display: grid; gap: 28px 36px; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); }
 
 .caras { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 18px; }
@@ -220,7 +221,8 @@ thead th { border: 0; font-weight: 620; }
 #led-agua svg { width: 124px; }
 
 @container (max-width: 960px) {
-  .tablero, .t-energia { grid-template-columns: minmax(0, 1fr); }
+  .tablero > * { grid-column: 1 / -1; }
+  .t-energia { grid-template-columns: minmax(0, 1fr); }
   .caras { max-width: 420px; }
 }
 @container (max-width: 520px) {
@@ -311,10 +313,9 @@ input[type=number].campo::-webkit-inner-spin-button { -webkit-appearance: none; 
 }
 [data-lista] .fila-titulo { align-items: center; min-height: 44px; }
 .tarjeta[data-lista] .fila-titulo { margin-top: -10px; }
-.listas { grid-column: 1 / -1; display: grid; gap: var(--hueco); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.listas .tarjeta { display: flex; flex-direction: column; align-items: stretch; }
-.listas .marcas { margin-bottom: auto; }
-.listas .enlace:last-child { align-self: flex-start; }
+.t-lista { display: flex; flex-direction: column; align-items: stretch; }
+.t-lista .marcas { margin-bottom: auto; }
+.t-lista .enlace:last-child { align-self: flex-start; }
 .marca-item span { min-width: 0; overflow-wrap: anywhere; transition: color .25s; }
 .se-tacha .marca-item input:checked + span { color: var(--tinta-2); text-decoration: line-through; }
 .agregar { display: flex; gap: 8px; margin-top: 14px; }
@@ -361,10 +362,49 @@ input[type=number].campo::-webkit-inner-spin-button { -webkit-appearance: none; 
 .solo-minimo, .minimo .solo-normal { display: none; }
 .minimo .solo-minimo { display: block; }
 .minimo .t-energia, .minimo .t-sueno { grid-template-columns: minmax(0, 1fr); }
-.minimo .tablero > .solo-minimo { grid-column: 1 / -1; }
+.solo-pasado, .pasado .solo-hoy { display: none !important; }
+.pasado .solo-pasado { display: flex !important; }
+
+/* Día que se está viendo */
+.botones-portada { display: flex; flex-wrap: wrap; gap: 10px; }
+.selector-dia { display: flex; align-items: center; gap: 12px; padding: 0 6px; }
+.selector-dia p { min-width: 0; line-height: 1.3; }
+.selector-dia p span { display: block; font-size: .875rem; color: var(--tinta-2); }
+.selector-dia strong { display: block; font-size: 1.1rem; font-weight: 620; }
+.selector-dia strong::first-letter { text-transform: uppercase; }
+.selector-dia .redondo { flex: none; font-size: 1.7rem; line-height: 1; padding-bottom: 5px; }
+.pasado .selector-dia {
+  position: sticky; top: 10px; z-index: 3; padding: 10px 14px;
+  background: #2a1a4d; border: 1px solid var(--luz-ambar); border-radius: 999px; box-shadow: 0 8px 26px rgba(3, 1, 10, .55);
+}
+.selector-dia .boton-fuerte { margin-left: auto; flex: none; }
+.aviso-respaldo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; border-color: rgba(255, 195, 107, .45); }
+.aviso-respaldo p { flex: 1 1 320px; margin: 0; }
+.aviso-respaldo strong { display: block; color: var(--tinta); }
+.aviso-respaldo .acciones { margin: 0; }
+
+/* Tu día */
+.t-tudia { display: grid; gap: 24px 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.t-tudia .fila-titulo { align-items: center; min-height: 44px; margin-top: -10px; }
+.t-tudia a { color: var(--tinta); text-underline-offset: 4px; }
+.t-tudia .marcas { margin-top: 4px; }
+.tudia-eventos { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+.tudia-eventos:empty { display: none; }
+.tudia-eventos .evento { grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; align-content: center; gap: 12px; }
+
+.orden-tarjetas { list-style: none; margin-top: 12px; }
+.orden-tarjetas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.orden-tarjetas .marca-item { flex: 1; min-width: 0; }
 .minimo .caras { max-width: 520px; }
 
+@container (max-width: 700px) {
+  .t-tudia { grid-template-columns: minmax(0, 1fr); }
+}
 @container (max-width: 520px) {
+  .pasado .selector-dia { gap: 8px; padding: 8px 10px; border-radius: 24px; }
+  .pasado .selector-dia p span { display: none; }
+  .pasado .selector-dia strong { font-size: 1rem; }
+  .selector-dia .boton-fuerte { padding: 0 14px; }
   .lado-reloj { justify-items: start; }
   .racha { grid-template-columns: auto minmax(0, 1fr); }
   .racha .boton { grid-column: 1 / -1; justify-self: start; }
@@ -487,7 +527,9 @@ select.campo option { background: #1a0f2c; color: var(--tinta); }
 .agenda { list-style: none; display: grid; gap: 10px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .dia { display: flex; flex-direction: column; gap: 12px; min-height: 270px; padding: 16px 10px 12px; border-radius: 20px; }
 .dia.es-hoy { border-color: var(--luz); box-shadow: 0 0 18px -6px var(--brillo); }
-.dia-cabeza { display: grid; gap: 10px; padding: 0 4px; }
+.dia-ver { position: absolute; inset: -8px -4px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+@media (hover: hover) { .dia-ver:hover { background: var(--vidrio-2); } }
+.dia-cabeza { position: relative; display: grid; gap: 10px; padding: 0 4px; }
 .dia h2 { font-size: .95rem; }
 .dia h2::first-letter, #mes-nombre::first-letter { text-transform: uppercase; }
 .dia-numero svg { width: auto; height: 30px; }
@@ -607,6 +649,7 @@ dialog {
   background: linear-gradient(150deg, #22143f, #1a0f2c);
   border: 1px solid var(--borde); border-radius: var(--radio);
 }
+#editor-tarjetas { scrollbar-width: thin; scrollbar-color: rgba(190, 170, 255, .4) transparent; }
 dialog[open] { animation: entrar .35s var(--suave); }
 dialog::backdrop { background: rgba(3, 1, 10, .72); }
 dialog h2 { font-size: 1.4rem; margin-bottom: 14px; }
@@ -617,10 +660,16 @@ dialog p { color: var(--tinta-2); overflow-wrap: anywhere; }
   width: max-content; max-width: calc(100vw - 32px); padding: 13px 22px;
   background: var(--luz); color: var(--noche); font-weight: 600;
   border-radius: var(--radio-s);
-  opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
-  transition: opacity .3s, transform .3s var(--suave);
+  display: flex; align-items: center; gap: 18px;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 16px);
+  transition: opacity .3s, visibility .3s, transform .3s var(--suave);
 }
-.mensaje.visible { opacity: 1; transform: translate(-50%, 0); }
+.mensaje button {
+  flex: none; min-height: 44px; margin: -8px -10px -8px 0; padding: 0 10px; border: 0; background: none;
+  font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.mensaje button:focus-visible { outline-color: var(--noche); outline-offset: -4px; }
+.mensaje.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 /* Tableta y celular: el menú pasa abajo */
 @media (max-width: 860px) {

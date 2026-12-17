@@ -13,6 +13,7 @@
       if (a.hash === `#${actual.dataset.vista}`) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
+    if (actual.dataset.vista !== 'hoy') datos.verDia(null); // al volver a Hoy se empieza en hoy
     Mi[actual.dataset.vista]?.pintar(); // las pantallas ocultas se dibujan al abrirlas
     const titulo = actual.dataset.vista === 'hoy' ? 'Hoy' : actual.querySelector('h1').textContent;
     document.title = `${titulo} · Mi 2027`;
@@ -49,43 +50,13 @@
     Mi.hoy.revisarDia();
     setTimeout(latir, 60000 - (Date.now() % 60000) + 50);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarPortada(); Mi.hoy.revisarDia(); } });
-
-  /* ---------- Respaldo ---------- */
-  $('#exportar').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([datos.exportar()], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mi-2027-respaldo-${datos.clave(new Date())}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    avisar('Respaldo creado. Búscalo en tus descargas.');
-  });
-
-  $('#importar').addEventListener('click', () => $('#archivo').click());
-  $('#archivo').addEventListener('change', async (ev) => {
-    const archivo = ev.target.files[0];
-    if (!archivo) return;
-    let respaldo;
-    try {
-      respaldo = datos.revisar(await archivo.text());
-    } catch (error) {
-      avisar(error.message);
-      return;
-    } finally {
-      ev.target.value = ''; // permite elegir el mismo archivo otra vez
-    }
-    const fecha = new Date(respaldo.exportado);
-    const cuando = Number.isNaN(fecha.getTime()) ? '' : ` del ${formatoFecha.format(fecha)}`;
-    const si = await Mi.ui.confirmar({
-      titulo: '¿Reemplazar tus datos?',
-      detalle: `El respaldo${cuando} reemplazará todo lo que tienes ahora en este navegador. No se puede deshacer.`,
-      aceptar: 'Reemplazar',
-    });
-    if (!si) return;
-    const ok = datos.reemplazar(respaldo.datos);
-    pintarTodo();
-    avisar(ok ? 'Respaldo importado' : 'No se pudo guardar el respaldo. Tus datos siguen igual.');
+  let escondidaDesde = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { escondidaDesde = Date.now(); return; }
+    pintarPortada();
+    Mi.hoy.revisarDia();
+    // Si vuelves después de un rato, se anota en hoy y no en el día que estabas corrigiendo.
+    if (!datos.viendoHoy() && Date.now() - escondidaDesde > 10 * 60000) { datos.verDia(null); Mi.hoy.pintar(); }
   });
 
   /* ---------- Pantalla completa ---------- */

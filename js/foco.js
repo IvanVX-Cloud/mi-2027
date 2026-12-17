@@ -95,9 +95,10 @@ Mi.foco = (() => {
     const titulo = document.title.replace(/^\d\d:\d\d · /, '');
     document.title = corriendo ? `${texto} · ${titulo}` : titulo;
 
-    const hechos = datos.dia(datos.claveHoy()).foco || 0;
+    const hechos = datos.dia(datos.claveVista()).foco || 0;
     const meta = datos.estado.metas.bloquesFoco;
-    $('#foco-estado').textContent = hechos >= meta ? `¡Meta de foco cumplida! ${hechos} de ${meta} bloques` : `${hechos} de ${meta} bloques hoy`;
+    $('#foco-estado').textContent = hechos >= meta ? `¡Meta de foco cumplida! ${hechos} de ${meta} bloques` : `${hechos} de ${meta} bloques ${datos.viendoHoy() ? 'hoy' : 'ese día'}`;
+    $('#foco-menos').disabled = hechos === 0;
     const cuadros = $('#foco-bloques');
     if (cuadros.dataset.estado !== `${hechos}/${meta}`) {
       cuadros.dataset.estado = `${hechos}/${meta}`;
@@ -116,6 +117,10 @@ Mi.foco = (() => {
     }
   });
   $('#foco-reiniciar').addEventListener('click', () => poner(null));
+  // En un día pasado no hay temporizador: los bloques se corrigen a mano.
+  const corregir = (n) => ui.cambiarDia((d) => { d.foco = Math.min(50, Math.max(0, (d.foco || 0) + n)); });
+  $('#foco-menos').addEventListener('click', () => corregir(-1));
+  $('#foco-mas').addEventListener('click', () => corregir(1));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) avanzar(); });
 
   return {

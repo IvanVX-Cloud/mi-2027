@@ -25,18 +25,22 @@ Mi.semana = (() => {
       const clave = datos.clave(fecha);
       const numero = crear('div', { class: 'dia-numero' });
       led.pintar(numero, String(fecha.getDate()), String(fecha.getDate()));
-      const eventos = datos.estado.eventos.filter((e) => e.fecha === clave)
-        .sort((a, b) => a.hora.localeCompare(b.hora)); // sin hora va primero
-      const lista = crear('ul', {}, ...eventos.map((e) => {
+      const lista = crear('ul', {}, ...datos.eventosDe(clave).map((e) => {
         const b = crear('button', { type: 'button', class: 'evento' }, crear('span', { class: 'evento-hora' }, e.hora || 'Todo el día'), crear('span', {}, e.texto));
         b.addEventListener('click', () => abrir(e));
         return crear('li', {}, b);
       }));
       const mas = crear('button', { type: 'button', class: 'boton boton-suave redondo', 'aria-label': `Agregar evento el ${diaLargo.format(fecha)}` }, '+');
       mas.addEventListener('click', () => abrir({ fecha: clave, hora: '', texto: '' }));
+      const cabeza = crear('div', { class: 'dia-cabeza' }, crear('h2', {}, nombreDia.format(fecha)), numero);
+      if (clave <= hoy) {
+        // Tocar un día que ya pasó lo abre en Hoy para corregirlo.
+        const ver = crear('button', { type: 'button', class: 'dia-ver', 'aria-label': `Ver o corregir el ${diaLargo.format(fecha)}` });
+        ver.addEventListener('click', () => { datos.verDia(clave); location.hash = '#hoy'; });
+        cabeza.append(ver);
+      }
       return crear('li', { class: `dia vidrio ${clave === hoy ? 'es-hoy' : ''}` },
-        crear('div', { class: 'dia-cabeza' }, crear('h2', {}, nombreDia.format(fecha)), numero),
-        lista, mas);
+        cabeza, lista, mas);
     }));
   }
 
@@ -81,9 +85,8 @@ Mi.semana = (() => {
     const accion = ev.submitter?.value || 'guardar';
     if (accion === 'cancelar') return;
     if (accion === 'eliminar') {
-      const ok = cambiar((e) => { e.eventos = e.eventos.filter((x) => x.id !== editado); });
-      if (ok) ui.avisar('Evento eliminado');
-      pintar();
+      const id = editado;
+      ui.quitar({ clave: 'eventos', cuales: (x) => x.id === id, texto: 'Evento eliminado', pintar: () => Mi.hoy.pintar() });
       return;
     }
     const texto = $('#evento-texto').value.trim();
@@ -103,7 +106,8 @@ Mi.semana = (() => {
     const [a, m, d] = fecha.split('-').map(Number);
     const lunes = (f) => { const x = datos.semanaDe(f)[0]; return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()); };
     salto = Math.round((lunes(new Date(a, m - 1, d)) - lunes(datos.fechaDelDia())) / (7 * 86400000));
-    pintar();
+    Mi.hoy.pintar();
+    if ($('[data-vista="semana"]').hidden && fecha !== datos.claveVista()) ui.avisar(`Evento guardado para el ${diaLargo.format(new Date(a, m - 1, d))}`);
   });
 
   const mover = (n) => { salto = n; pintar(); };
@@ -111,5 +115,5 @@ Mi.semana = (() => {
   $('#semana-despues').addEventListener('click', () => mover(salto + 1));
   $('#semana-hoy').addEventListener('click', () => mover(0));
 
-  return { pintar };
+  return { pintar, abrir };
 })();

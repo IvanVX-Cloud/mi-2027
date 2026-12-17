@@ -3,7 +3,7 @@ window.Mi = window.Mi || {};
 
 Mi.medallas = (() => {
   const { datos, led, ui } = Mi;
-  const { $, crear, cambiarHoy } = ui;
+  const { $, crear, cambiarDia } = ui;
   const sumar = (lista = []) => lista.reduce((a, b) => a + b, 0);
 
   const MEDALLAS = [
@@ -24,13 +24,14 @@ Mi.medallas = (() => {
     dibujo: ['000010000', '000010000', '000111000', '111111111', '011111110', '001111100', '001111100', '011101110', '010000010'] };
 
   // Sin ejercicios en la rutina, esa medalla no se pide.
-  const posibles = () => MEDALLAS.filter((m) => m.id !== 'rutina' || datos.estado.rutina.length > 0);
+  // Tampoco las de tarjetas que escondiste en Hoy.
+  const posibles = () => MEDALLAS.filter((m) => datos.tarjetaVisible(m.id) && (m.id !== 'rutina' || datos.estado.rutina.length > 0));
 
   function ganadas() {
-    const dia = datos.dia(datos.claveHoy());
+    const dia = datos.dia(datos.claveVista());
     const lista = posibles();
     const si = lista.filter((m) => m.gana(dia, datos.estado.metas)).map((m) => m.id);
-    if (si.length === lista.length) si.push(COMPLETO.id);
+    if (lista.length && si.length === lista.length) si.push(COMPLETO.id);
     return new Set(si);
   }
 
@@ -46,7 +47,7 @@ Mi.medallas = (() => {
   function pintarMedallas() {
     const si = ganadas();
     const lista = posibles();
-    $('#medallas-cuenta').textContent = `${lista.filter((m) => si.has(m.id)).length} de ${lista.length} hoy`;
+    $('#medallas-cuenta').textContent = `${lista.filter((m) => si.has(m.id)).length} de ${lista.length} ${datos.viendoHoy() ? 'hoy' : 'ese día'}`;
     $('#medallas').replaceChildren(...[...lista, COMPLETO].map((m) => {
       const ganada = si.has(m.id);
       const icono = crear('div', { class: 'medalla-icono' });
@@ -96,16 +97,16 @@ Mi.medallas = (() => {
   }
 
   /* ---------- Modo mínimo ---------- */
-  const enMinimo = () => datos.dia(datos.claveHoy()).minimo === true;
+  const enMinimo = () => datos.dia(datos.claveVista()).minimo === true;
   function pintarMinimo() {
     const si = enMinimo();
-    $('[data-vista="hoy"]').classList.toggle('minimo', si);
+    $('[data-vista="hoy"]').classList.toggle('minimo', si && datos.viendoHoy()); // un día pasado se corrige completo
     $('#modo-minimo').setAttribute('aria-pressed', si);
     $('#aviso-minimo').hidden = !si;
   }
   $('#modo-minimo').addEventListener('click', () => {
     const si = !enMinimo();
-    cambiarHoy((d) => { if (si) d.minimo = true; else delete d.minimo; });
+    cambiarDia((d) => { if (si) d.minimo = true; else delete d.minimo; });
   });
 
   return {
