@@ -1,5 +1,5 @@
 /* Guarda una copia de la app para abrirla sin internet. Tus datos no pasan por aquí. */
-const COPIA = 'mi2027-v2';
+const COPIA = 'mi2027-v3';
 const ARCHIVOS = [
   './', 'manifest.json', 'css/estilos.css',
   ...['datos', 'led', 'ui', 'medallas', 'habitos', 'listas', 'perfil', 'semana', 'tudia', 'tarjetas', 'respaldo', 'notas', 'metas',
@@ -51,5 +51,15 @@ self.addEventListener('fetch', (ev) => {
     if (!guardada) return red;
     const tarde = new Promise((listo) => setTimeout(listo, ESPERA, guardada));
     return Promise.race([red.catch(() => guardada), tarde]);
+  })());
+});
+
+// Al tocar el aviso del temporizador, vuelve a la app.
+self.addEventListener('notificationclick', (ev) => {
+  ev.notification.close();
+  ev.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const abierta = ventanas.find((v) => v.url.startsWith(inicio));
+    await (abierta ? abierta.focus() : self.clients.openWindow(inicio));
   })());
 });

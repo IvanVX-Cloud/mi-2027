@@ -207,6 +207,11 @@
             </div>
             <div class="bloques" id="foco-bloques" aria-hidden="true"></div>
             <p id="foco-estado"></p>
+            <div class="foco-ajustes solo-hoy">
+              <label class="fila-interruptor"><span>Pantalla encendida mientras corre</span><input type="checkbox" role="switch" class="interruptor" id="foco-pantalla"></label>
+              <button type="button" class="enlace" id="foco-avisos">Avisarme si estoy en otra ventana</button>
+              <p class="nota nota-chica" id="foco-nota" role="status"></p>
+            </div>
           </article>
 
           <article class="tarjeta vidrio t-rutina" data-tarjeta="rutina">
@@ -314,6 +319,12 @@
             <p class="nota" id="lectura-rueda" role="status"></p>
             <div id="areas"></div>
             <p class="nota">El número del centro es tu promedio. También puedes tocar la rueda.</p>
+            <div class="caja-comparar" id="caja-comparar" hidden>
+              <label for="comparar">Comparar con</label>
+              <select class="campo" id="comparar"></select>
+              <p class="nota" id="texto-comparar" role="status"></p>
+            </div>
+            <p class="nota" id="sin-historia" hidden>Tu rueda se guarda mes a mes. El próximo mes podrás compararla con este.</p>
           </div>
         </article>
 
@@ -407,10 +418,14 @@
       <div class="dos">
         <div><label for="evento-fecha">Día</label><input class="campo" id="evento-fecha" type="date"></div>
         <div><label for="evento-hora">Hora (opcional)</label><input class="campo" id="evento-hora" type="time"></div>
+        <div><label for="evento-repite">¿Se repite?</label><select class="campo" id="evento-repite"></select></div>
+        <div id="caja-hasta" hidden><label for="evento-hasta">Hasta (opcional)</label><input class="campo" id="evento-hasta" type="date"></div>
       </div>
+      <p class="nota-serie" id="nota-serie" hidden>Al guardar cambian todas las repeticiones, también las pasadas.</p>
       <div class="acciones">
         <button class="boton boton-fuerte" value="guardar">Guardar</button>
         <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button class="boton boton-suave" value="saltar" id="evento-saltar" hidden></button>
         <button class="boton boton-suave" value="eliminar" id="evento-eliminar">Eliminar</button>
       </div>
     </form>
@@ -436,6 +451,10 @@
       <input class="campo" id="meta-texto" type="text" maxlength="120" autocomplete="off">
       <label class="otro-campo" for="meta-area">Área de tu vida</label>
       <select class="campo" id="meta-area"></select>
+      <label class="otro-campo" for="meta-fecha">Fecha límite (opcional)</label>
+      <input class="campo" id="meta-fecha" type="date">
+      <label class="otro-campo" for="meta-pasos">Pasos, uno por renglón (opcional)</label>
+      <textarea class="campo campo-pasos" id="meta-pasos" rows="4" maxlength="2100"></textarea>
       <div class="acciones">
         <button class="boton boton-fuerte" value="guardar">Guardar</button>
         <button class="boton boton-suave" value="cancelar">Cancelar</button>

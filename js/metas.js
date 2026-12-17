@@ -6,6 +6,7 @@ Mi.metas = (() => {
   const { $, crear, cambiar } = ui;
   const { AREAS } = datos; // [[clave, nombre], …] en el orden de la rueda
   const nombreDe = (area) => AREAS.find(([clave]) => clave === area)?.[1] || '';
+  const mesActual = () => datos.claveHoy().slice(0, 7);
   const enlazar = (nombres) => new Intl.ListFormat('es').format(nombres);
 
   /* ---------- Rueda de puntos ---------- */
@@ -17,6 +18,7 @@ Mi.metas = (() => {
   const svg = $('#rueda');
   const puntos = {}; // área → lista de [anillo, punto]
   const letreros = {};
+  const marcas = {};
   const nuevo = (tipo, atributos, padre) => {
     const e = document.createElementNS(NS, tipo);
     for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
@@ -56,6 +58,7 @@ Mi.metas = (() => {
     const [ax, ay] = polar(radio, abajo ? desde + PORCION : desde);
     const [bx, by] = polar(radio, abajo ? desde : desde + PORCION);
     nuevo('path', { id: `curva-${area}`, d: `M${ax} ${ay}A${radio} ${radio} 0 0 ${abajo ? 0 : 1} ${bx} ${by}`, fill: 'none', stroke: 'none' }, grupo);
+    marcas[area] = nuevo('path', { class: 'antes' }, grupo); // nivel del mes con que se compara
     letreros[area] = nuevo('text', {}, grupo);
     nuevo('textPath', { href: `#curva-${area}`, startOffset: '50%' }, letreros[area]).textContent = nombre;
 
@@ -89,25 +92,74 @@ Mi.metas = (() => {
   for (const [area, nombre] of AREAS) {
     const control = deslizador({ id: `area-${area}`, min: 0, max: ANILLOS, step: 1 }, (v) => valorar(area, v));
     const valor = crear('span', { class: 'area-valor', 'aria-hidden': 'true' });
-    const fila = crear('div', { class: 'area' }, crear('label', { for: `area-${area}` }, nombre), control.caja, valor);
+    const cambio = crear('span', { class: 'area-cambio' });
+    const fila = crear('div', { class: 'area' }, crear('label', { for: `area-${area}` }, nombre), control.caja, valor, cambio);
     const resaltar = (si) => svg.querySelector(`[data-area="${area}"]`).classList.toggle('activa', si);
     fila.addEventListener('focusin', () => resaltar(true));
     fila.addEventListener('focusout', () => resaltar(false));
     fila.addEventListener('pointerenter', () => resaltar(true));
     fila.addEventListener('pointerleave', () => resaltar(fila.contains(document.activeElement)));
     $('#areas').append(fila);
-    controles[area] = { control, valor };
+    controles[area] = { control, valor, cambio };
   }
 
   function valorar(area, valor) {
     cambiar((e) => {
       if (valor) e.rueda[area] = valor;
       else delete e.rueda[area];
+      // Cada mes queda guardado como estaba la última vez que lo tocaste.
+      if (Object.keys(e.rueda).length) e.ruedaHistoria[mesActual()] = { ...e.rueda };
+      else delete e.ruedaHistoria[mesActual()];
     });
     pintarRueda();
   }
 
+  const promediar = (r) => {
+    const valores = AREAS.map(([area]) => r[area]).filter(Boolean);
+    return valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
+  };
+  const conComa = (n) => n.toFixed(1).replace('.', ',');
+
+  /* ---------- Comparar con otro mes ---------- */
+  const nombreMes = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' });
+  const textoMes = (mes) => { const [a, m] = mes.split('-').map(Number); return nombreMes.format(new Date(a, m - 1, 1)); };
+  let comparado; // sin elegir: el mes más reciente; '' = no comparar
+  $('#comparar').addEventListener('change', (ev) => { comparado = ev.target.value; pintarRueda(); });
+
+  function pintarComparacion() {
+    const { rueda, ruedaHistoria } = datos.estado;
+    const meses = Object.keys(ruedaHistoria).filter((m) => m < mesActual()).sort().reverse();
+    const mes = comparado === '' || meses.includes(comparado) ? comparado : meses[0] || '';
+    $('#caja-comparar').hidden = !meses.length;
+    $('#sin-historia').hidden = meses.length > 0 || !Object.keys(rueda).length;
+    $('#comparar').replaceChildren(crear('option', { value: '' }, 'No comparar'), ...meses.map((m) => crear('option', { value: m }, textoMes(m))));
+    $('#comparar').value = mes;
+
+    const antes = ruedaHistoria[mes] || {};
+    AREAS.forEach(([area], i) => {
+      const a = antes[area];
+      const r = R0 + PASO * (a - 0.5);
+      const desde = -Math.PI / 2 + i * PORCION;
+      const [x1, y1] = polar(r, desde + 0.05);
+      const [x2, y2] = polar(r, desde + PORCION - 0.05);
+      marcas[area].setAttribute('d', a ? `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}` : '');
+      const dif = a && rueda[area] ? rueda[area] - a : null;
+      const { cambio } = controles[area];
+      cambio.textContent = dif === null ? '' : dif === 0 ? '=' : `${dif > 0 ? '+' : '−'}${Math.abs(dif)}`;
+      if (dif === null) cambio.removeAttribute('aria-label');
+      else cambio.setAttribute('aria-label', dif === 0 ? 'igual que antes' : `${Math.abs(dif)} ${dif > 0 ? 'más' : 'menos'} que antes`);
+    });
+    $('#areas').classList.toggle('comparando', Boolean(mes));
+    // El promedio se compara solo con las áreas valoradas en los dos momentos.
+    const comunes = AREAS.map(([area]) => area).filter((area) => rueda[area] && antes[area]);
+    const media = (r) => conComa(promediar(Object.fromEntries(comunes.map((area) => [area, r[area]]))));
+    const cuales = comunes.length === AREAS.length ? '' : ` en ${comunes.length === 1 ? 'el área que valoraste' : `las ${comunes.length} áreas que valoraste`} las dos veces`;
+    $('#texto-comparar').textContent = !mes ? ''
+      : `La línea ámbar es ${textoMes(mes)}.${comunes.length ? ` Tu promedio${cuales} era ${media(antes)} y ahora es ${media(rueda)}.` : ''}`;
+  }
+
   function pintarRueda() {
+    pintarComparacion();
     const { rueda } = datos.estado;
     for (const [area] of AREAS) {
       const v = rueda[area] || 0;
@@ -119,8 +171,8 @@ Mi.metas = (() => {
 
     const valoradas = AREAS.filter(([area]) => rueda[area]);
     const faltan = AREAS.length - valoradas.length;
-    const promedio = valoradas.length ? valoradas.reduce((s, [area]) => s + rueda[area], 0) / valoradas.length : null;
-    const texto = promedio === null ? '--' : promedio.toFixed(1).replace('.', ',');
+    const promedio = promediar(rueda);
+    const texto = promedio === null ? '--' : conComa(promedio);
     led.pintar($('#promedio'), texto, promedio === null ? 'Sin promedio todavía' : `Promedio: ${texto} de 10`);
     svg.setAttribute('aria-label', `Rueda de la vida. ${AREAS.map(([a, n]) => `${n}: ${rueda[a] || 'sin valorar'}`).join(', ')}.`);
 
@@ -147,6 +199,8 @@ Mi.metas = (() => {
     $('#t-meta').textContent = meta ? 'Cambiar meta' : 'Nueva meta';
     $('#meta-texto').value = meta?.texto || '';
     $('#meta-area').value = meta?.area || '';
+    $('#meta-fecha').value = meta?.fecha || '';
+    $('#meta-pasos').value = (meta?.pasos || []).map((p) => p.texto).join('\n');
     $('#meta-eliminar').hidden = !meta;
     ventana.showModal();
     $('#meta-texto').focus();
@@ -157,15 +211,23 @@ Mi.metas = (() => {
     const texto = $('#meta-texto').value.trim();
     if (!texto) {
       ev.preventDefault();
-      ui.avisar('Escribe tu meta.');
-      $('#meta-texto').focus();
+      ui.reclamar($('#meta-texto'), 'Escribe tu meta.');
       return;
     }
     const area = $('#meta-area').value;
+    const fecha = $('#meta-fecha').value;
+    const renglones = $('#meta-pasos').value.split('\n').map((r) => r.trim().slice(0, 100)).filter(Boolean).slice(0, 20);
     cambiar((e) => {
       const meta = e.metasAno.find((m) => m.id === abierta);
-      if (meta) Object.assign(meta, { texto, area });
-      else if (e.metasAno.length < datos.TOPE_METAS) e.metasAno.push({ id: datos.nuevoId(), texto, area, avance: 0 });
+      const antes = meta?.pasos || [];
+      // Un paso conserva su marca aunque cambie de lugar o, si no cambió la cantidad, de nombre.
+      const pasos = renglones.map((r, i) => ({
+        texto: r,
+        hecho: (antes.find((p) => p.texto === r) || (renglones.length === antes.length && !renglones.includes(antes[i].texto) ? antes[i] : null))?.hecho === true,
+      }));
+      const avance = pasos.length ? datos.avanceDe(pasos) : Math.round((meta?.avance || 0) / 10) * 10;
+      if (meta) Object.assign(meta, { texto, area, fecha, pasos, avance });
+      else if (e.metasAno.length < datos.TOPE_METAS) e.metasAno.push({ id: datos.nuevoId(), texto, area, fecha, pasos, avance });
     });
     pintarMetas();
   });
@@ -179,29 +241,60 @@ Mi.metas = (() => {
     $('#meta-nueva').focus();
   });
 
+  const fechaLarga = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' });
+  function textoPlazo({ fecha, avance }) {
+    if (!fecha) return '';
+    const [a, m, d] = fecha.split('-').map(Number);
+    const hoy = datos.fechaDelDia();
+    const faltan = Math.round((Date.UTC(a, m - 1, d) - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86400000);
+    const dia = fechaLarga.format(new Date(a, m - 1, d));
+    if (avance === 100) return `Fecha límite: ${dia}`;
+    if (faltan === 0) return 'La fecha límite es hoy';
+    const dias = `${Math.abs(faltan)} ${Math.abs(faltan) === 1 ? 'día' : 'días'}`;
+    return faltan > 0 ? `Hasta el ${dia} · ${Math.abs(faltan) === 1 ? 'falta' : 'faltan'} ${dias}` : `La fecha era el ${dia} · hace ${dias}`;
+  }
+
   function tarjetaMeta(meta) {
     const estado = crear('p', { class: 'meta-avance' });
     const tarjeta = crear('article', { class: 'tarjeta vidrio meta-ano' });
-    const control = deslizador({ min: 0, max: 100, step: 10, 'aria-label': `Avance de ${meta.texto}` }, (avance) => {
-      const antes = datos.estado.metasAno.find((m) => m.id === meta.id);
-      if (!antes) return;
-      const lograda = avance === 100 && antes.avance < 100;
-      cambiar(() => { antes.avance = avance; });
-      mostrar(avance);
+    const plazo = crear('p', { class: 'nota meta-plazo' });
+    function avanzar(fn) {
+      const actual = datos.estado.metasAno.find((m) => m.id === meta.id);
+      if (!actual) return;
+      const antes = actual.avance;
+      cambiar(() => fn(actual));
+      mostrar(actual);
       contar();
-      if (lograda) ui.avisar('¡Meta lograda!');
-    });
-    function mostrar(avance) {
-      control.poner(avance, `${avance} por ciento`);
-      estado.textContent = avance === 100 ? '¡Lograda!' : `${avance} %`;
+      if (actual.avance === 100 && antes < 100) ui.avisar('¡Meta lograda!');
+    }
+    // Con pasos se marcan casillas; sin pasos se mueve el avance a mano.
+    const conPasos = meta.pasos.length > 0;
+    const barra = crear('div', { class: 'barra', 'aria-hidden': 'true' }, crear('i'));
+    const control = conPasos ? null : deslizador({ min: 0, max: 100, step: 10, 'aria-label': `Avance de ${meta.texto}` }, (avance) => avanzar((m) => { m.avance = avance; }));
+    const lista = crear('ul', { class: 'marcas se-tacha meta-pasos' }, ...meta.pasos.map((p, i) => {
+      const caja = crear('input', { type: 'checkbox' });
+      caja.checked = p.hecho;
+      caja.addEventListener('change', () => avanzar((m) => {
+        m.pasos[i].hecho = caja.checked;
+        m.avance = datos.avanceDe(m.pasos);
+      }));
+      return crear('li', {}, crear('label', { class: 'marca-item' }, caja, crear('span', {}, p.texto)));
+    }));
+    function mostrar({ avance, pasos, fecha }) {
+      if (conPasos) ui.llenar(barra, avance / 100);
+      else control.poner(avance, `${avance} por ciento`);
+      const hechos = conPasos ? ` · ${pasos.filter((p) => p.hecho).length} de ${pasos.length} pasos` : '';
+      estado.textContent = (avance === 100 ? '¡Lograda!' : `${avance} %`) + hechos;
+      plazo.textContent = textoPlazo({ fecha, avance });
+      plazo.hidden = !fecha;
       tarjeta.classList.toggle('lograda', avance === 100);
     }
     const editar = crear('button', { type: 'button', class: 'enlace', 'aria-label': `Editar ${meta.texto}` }, 'Editar');
     editar.addEventListener('click', () => abrir(datos.estado.metasAno.find((m) => m.id === meta.id)));
     tarjeta.append(
       crear('div', { class: 'fila-titulo' }, crear('p', { class: 'nota' }, nombreDe(meta.area) || 'Sin área'), editar),
-      crear('h3', {}, meta.texto), estado, control.caja);
-    mostrar(meta.avance);
+      crear('h3', {}, meta.texto), plazo, ...(conPasos ? [lista, estado, barra] : [estado, control.caja]));
+    mostrar(meta);
     return tarjeta;
   }
   function contar() {

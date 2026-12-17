@@ -66,7 +66,11 @@ Mi.actividad = (() => {
         crear('span', { class: 'ficha-hora' }), crear('span', {}, r.texto));
       led.pintar(b.firstElementChild, r.hora);
       b.addEventListener('click', () => {
-        cambiarDia((d) => { d.rutina = { ...d.rutina, [r.id]: !hecha }; });
+        cambiarDia((d) => {
+          d.rutina = { ...d.rutina, [r.id]: !hecha };
+          // Con toda la rutina hecha, el día ya cuenta como ejercicio.
+          if (!hecha && rutina.every((x) => d.rutina[x.id] === true)) d.ejercicio = true;
+        });
         $(`[data-ficha="${r.id}"]`)?.focus({ preventScroll: true }); // la ficha se volvió a dibujar
       });
       return b;

@@ -383,6 +383,12 @@ input[type=number].campo::-webkit-inner-spin-button { -webkit-appearance: none; 
 .aviso-respaldo strong { display: block; color: var(--tinta); }
 .aviso-respaldo .acciones { margin: 0; }
 
+/* Ajustes del temporizador */
+.foco-ajustes { margin-top: 10px; border-top: 1px solid var(--borde); }
+.foco-ajustes .fila-interruptor { margin: 0; font-weight: 400; }
+.foco-ajustes .nota-chica { margin: 0; }
+.foco-ajustes .nota-chica:empty { display: none; }
+
 /* Tu día */
 .t-tudia { display: grid; gap: 24px 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .t-tudia .fila-titulo { align-items: center; min-height: 44px; margin-top: -10px; }
@@ -518,6 +524,19 @@ h2.titulo-seccion, .titulo-seccion h2 { font-size: 1.35rem; }
 .flechas .redondo { width: 48px; min-height: 48px; }
 select.campo option { background: #1a0f2c; color: var(--tinta); }
 .otro-campo { display: block; margin-top: 16px; }
+.campo-pasos { display: block; padding: 13px 16px; line-height: 1.45; resize: vertical; }
+.antes { fill: none; stroke: var(--luz-ambar); stroke-width: 3; pointer-events: none; }
+.comparando .area { grid-template-columns: 104px minmax(0, 1fr) 24px 30px; }
+.area-cambio { display: none; color: var(--luz-ambar); font-weight: 620; text-align: right; font-variant-numeric: tabular-nums; }
+.comparando .area-cambio { display: block; }
+.caja-comparar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin-top: 14px; }
+.caja-comparar .campo { margin: 0; }
+.caja-comparar .nota { grid-column: 1 / -1; }
+.meta-ano .meta-plazo { margin: -12px 0 16px; }
+.meta-ano .meta-pasos { margin: -8px 0 12px; }
+.meta-pasos .marca-item { min-height: 46px; }
+.meta-ano .barra { margin: 12px 0 10px; }
+.nota-serie { margin-top: 14px; }
 
 /* Mi semana */
 .cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 6px 4px; }
@@ -602,7 +621,7 @@ select.campo option { background: #1a0f2c; color: var(--tinta); }
 .colores input:checked + span { outline: 2.5px solid #fff; outline-offset: 4px; }
 .colores input:focus-visible + span { box-shadow: 0 0 0 10px rgba(255, 255, 255, .25); }
 #nota-fijar[aria-pressed="true"] { background: var(--luz); color: var(--noche); }
-.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 12px; margin-top: 16px; }
 .dos .campo { min-width: 0; }
 
 @container (max-width: 960px) {
@@ -631,6 +650,7 @@ select.campo option { background: #1a0f2c; color: var(--tinta); }
   .meta:nth-child(2), .meta:nth-child(6) { grid-column: 1 / -1; }
   .metas-ano { grid-template-columns: minmax(0, 1fr); }
   .area { grid-template-columns: 94px minmax(0, 1fr) 24px; gap: 8px; }
+  .comparando .area { grid-template-columns: 94px minmax(0, 1fr) 20px 26px; gap: 6px; }
   .puesto { min-height: 68px; padding: 6px 12px; gap: 8px; }
   .puesto-numero { width: 46px; }
   .puesto-numero svg { height: 27px; }
@@ -649,7 +669,7 @@ dialog {
   background: linear-gradient(150deg, #22143f, #1a0f2c);
   border: 1px solid var(--borde); border-radius: var(--radio);
 }
-#editor-tarjetas { scrollbar-width: thin; scrollbar-color: rgba(190, 170, 255, .4) transparent; }
+dialog { scrollbar-width: thin; scrollbar-color: rgba(190, 170, 255, .4) transparent; }
 dialog[open] { animation: entrar .35s var(--suave); }
 dialog::backdrop { background: rgba(3, 1, 10, .72); }
 dialog h2 { font-size: 1.4rem; margin-bottom: 14px; }
@@ -670,6 +690,14 @@ dialog p { color: var(--tinta-2); overflow-wrap: anywhere; }
 }
 .mensaje button:focus-visible { outline-color: var(--noche); outline-offset: -4px; }
 .mensaje.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+@media (max-width: 480px) {
+  dialog { padding: 24px 20px; }
+  .dos .campo { padding: 0 10px; }
+}
+@media (max-width: 350px) {
+  .dos { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Tableta y celular: el menú pasa abajo */
 @media (max-width: 860px) {

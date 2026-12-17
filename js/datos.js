@@ -88,10 +88,37 @@ Mi.datos = (() => {
   const COLORES_NOTA = ['violeta', 'rosa', 'azul', 'verde', 'ambar'];
   const TOPE_NOTAS = 500;
   const conId = (x) => (typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) ? x.id : nuevoId());
+  const esFecha = (f) => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f);
+  const REPETICIONES = [['', 'No se repite'], ['dia', 'Todos los días'], ['laboral', 'De lunes a viernes'], ['semana', 'Cada semana'],
+    ['quincena', 'Cada 2 semanas'], ['mes', 'Cada mes'], ['ano', 'Cada año']];
+  // ¿El evento cae en ese día? Las fechas AAAA-MM-DD se comparan como texto.
+  function ocurre(evento, clave) {
+    const { fecha, repite, hasta, excepto } = evento;
+    if (!repite) return fecha === clave;
+    if (clave < fecha || (hasta && clave > hasta) || excepto?.includes(clave)) return false;
+    const [a, m, d] = clave.split('-').map(Number);
+    const [a0, m0, d0] = fecha.split('-').map(Number);
+    if (repite === 'dia') return true;
+    const dia = Date.UTC(a, m - 1, d);
+    if (repite === 'laboral') return ![0, 6].includes(new Date(dia).getUTCDay());
+    const pasaron = Math.round((dia - Date.UTC(a0, m0 - 1, d0)) / 86400000);
+    if (repite === 'semana') return pasaron % 7 === 0;
+    if (repite === 'quincena') return pasaron % 14 === 0;
+    // Si el mes no tiene ese día (31, o 29 de febrero), cae en el último.
+    const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+    return d === Math.min(d0, ultimo) && (repite === 'mes' || m === m0);
+  }
+  function limpiarRepeticion(e) {
+    if (!e.repite || !REPETICIONES.some(([r]) => r === e.repite)) return {};
+    return {
+      repite: e.repite, hasta: esFecha(e.hasta) && e.hasta >= e.fecha ? e.hasta : '',
+      excepto: Array.isArray(e.excepto) ? e.excepto.filter(esFecha).slice(0, 1000) : [],
+    };
+  }
   function limpiarEventos(origen) {
     if (!Array.isArray(origen)) return [];
     return origen.filter((e) => esObjeto(e) && typeof e.texto === 'string' && e.texto.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.fecha))
-      .map((e) => ({ id: conId(e), texto: e.texto.trim().slice(0, 100), fecha: e.fecha, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.hora) ? e.hora : '' }));
+      .map((e) => ({ id: conId(e), texto: e.texto.trim().slice(0, 100), fecha: e.fecha, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.hora) ? e.hora : '', ...limpiarRepeticion(e) }));
   }
   function limpiarNotas(origen) {
     if (!Array.isArray(origen)) return [];
@@ -112,6 +139,19 @@ Mi.datos = (() => {
     const x = esObjeto(origen) ? origen : {};
     return Object.fromEntries(AREAS.map(([a]) => [a, x[a]]).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 10));
   }
+  // Una copia de la rueda por mes: { 'AAAA-MM': { cuerpo: 7, … } }
+  function limpiarHistoria(origen) {
+    if (!esObjeto(origen)) return {};
+    return Object.fromEntries(Object.entries(origen).filter(([mes]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(mes))
+      .map(([mes, r]) => [mes, limpiarRueda(r)]).filter(([, r]) => Object.keys(r).length));
+  }
+  // Con pasos, el avance sale de los que ya están hechos.
+  const avanceDe = (pasos) => Math.round((100 * pasos.filter((p) => p.hecho).length) / pasos.length);
+  function limpiarPasos(origen) {
+    if (!Array.isArray(origen)) return [];
+    return origen.filter((p) => esObjeto(p) && typeof p.texto === 'string' && p.texto.trim()).slice(0, 20)
+      .map((p) => ({ texto: p.texto.trim().slice(0, 100), hecho: p.hecho === true }));
+  }
   function limpiarMetasAno(origen) {
     if (!Array.isArray(origen)) return [];
     const usados = new Set();
@@ -119,9 +159,10 @@ Mi.datos = (() => {
       let id = conId(m);
       if (usados.has(id)) id = nuevoId();
       usados.add(id);
+      const pasos = limpiarPasos(m.pasos);
       return {
-        id, texto: m.texto.trim().slice(0, 120), area: esArea(m.area) ? m.area : '',
-        avance: typeof m.avance === 'number' && m.avance >= 0 && m.avance <= 100 ? Math.round(m.avance / 10) * 10 : 0,
+        id, texto: m.texto.trim().slice(0, 120), area: esArea(m.area) ? m.area : '', fecha: esFecha(m.fecha) ? m.fecha : '', pasos,
+        avance: pasos.length ? avanceDe(pasos) : typeof m.avance === 'number' && m.avance >= 0 && m.avance <= 100 ? Math.round(m.avance / 10) * 10 : 0,
       };
     });
   }
@@ -166,6 +207,13 @@ Mi.datos = (() => {
     const metas = {};
     for (const m of Object.keys(METAS)) metas[m] = ajustar(m, metasOrigen[m]);
     metas.suenoMax = Math.max(metas.suenoMin, metas.suenoMax);
+    const rueda = limpiarRueda(x.rueda);
+    const ruedaHistoria = limpiarHistoria(x.ruedaHistoria);
+    // Una rueda de antes de que existiera el historial cuenta como la de este mes.
+    if (Object.keys(rueda).length && !Object.keys(ruedaHistoria).length) {
+      const hoy = new Date();
+      ruedaHistoria[`${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`] = { ...rueda };
+    }
     return {
       ...x,
       version: VERSION,
@@ -179,7 +227,8 @@ Mi.datos = (() => {
       listas: limpiarListas(x.listas),
       eventos: limpiarEventos(x.eventos),
       notas: limpiarNotas(x.notas),
-      rueda: limpiarRueda(x.rueda),
+      rueda,
+      ruedaHistoria,
       metasAno: limpiarMetasAno(x.metasAno),
       top10: limpiarTop10(x.top10),
       tarjetas: limpiarTarjetas(x.tarjetas),
@@ -225,6 +274,9 @@ Mi.datos = (() => {
     AREAS,
     TOPE_METAS,
     TARJETAS,
+    REPETICIONES,
+    ocurre,
+    avanceDe,
     recargar() { estado = leer(); },
 
     // Aplica un cambio y lo guarda. Devuelve false si el navegador no dejó guardar.
@@ -271,7 +323,7 @@ Mi.datos = (() => {
     verDia(clave) { vista = clave !== null && clave < this.claveHoy() ? clave : null; },
 
     // Eventos de un día, por hora. Los que no tienen hora van primero.
-    eventosDe(clave) { return estado.eventos.filter((e) => e.fecha === clave).sort((a, b) => a.hora.localeCompare(b.hora)); },
+    eventosDe(clave) { return estado.eventos.filter((e) => ocurre(e, clave)).sort((a, b) => a.hora.localeCompare(b.hora)); },
     tarjetaVisible(id) { return estado.tarjetas.some((t) => t.id === id && t.ver); },
 
     // Registros de un día (vacío si no hay). Para cambiarlos se usa `cambiar`.

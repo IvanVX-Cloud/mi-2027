@@ -12,10 +12,10 @@ Mi.listas = (() => {
     { clave: 'gente', titulo: 'Gente que quiero', campo: 'marcas', vacio: 'Agrega a las personas con quienes quieres estar en contacto.', ejemplo: 'Nombre' },
     { clave: 'mente', titulo: 'Mente tranquila', campo: 'marcas', vacio: 'Agrega lo que te da calma.', ejemplo: 'Me calma…' },
     { clave: 'proyectos', titulo: 'Proyectos', vacio: 'Agrega un proyecto que quieras avanzar.', ejemplo: 'Nuevo proyecto' },
-    { clave: 'buenos', titulo: 'Buenos hábitos', campo: 'buenos', vacio: 'Agrega un hábito para dormir mejor.', ejemplo: 'Nuevo hábito', soloAlEditar: true },
-    { clave: 'rachas', titulo: 'Rachas', vacio: 'Agrega algo que quieras sostener día a día.', ejemplo: 'Días sin…', soloAlEditar: true, fila: filaRacha, campoDia: 'rachas', ayuda: 'Toca un día para marcarlo o corregirlo.' },
+    { clave: 'buenos', titulo: 'Para dormir mejor', campo: 'buenos', vacio: 'Agrega un hábito para dormir mejor.', ejemplo: 'Nuevo hábito', soloAlEditar: true },
+    { clave: 'rachas', titulo: 'Rachas', vacio: 'Agrega algo que quieras evitar día a día.', ejemplo: 'Días sin…', soloAlEditar: true, fila: filaRacha, campoDia: 'rachas', ayuda: 'Lo que quieres evitar. Toca un día para marcarlo o corregirlo.' },
     { clave: 'habitos', titulo: 'Mis hábitos', vacio: 'Agrega el primer hábito que quieras seguir.', ejemplo: 'Nuevo hábito', fila: Mi.habitos.fila, campoDia: 'habitos',
-      ayuda: 'Marca los de hoy, o toca uno para ver su mes.', alCambiar: () => Mi.habitos.pintar() },
+      ayuda: 'Lo que quieres hacer seguido. Marca los de hoy, o toca uno para ver su mes.', alCambiar: () => Mi.habitos.pintar() },
   ];
   const items = (lista) => datos.estado.listas[lista.clave];
   const marcado = (lista, item) => (lista.campo ? diaVisto()[lista.campo]?.[item.id] === true : Boolean(item.hecha));

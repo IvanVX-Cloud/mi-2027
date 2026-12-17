@@ -53,6 +53,54 @@ Mi.foco = (() => {
     });
   }
 
+  /* ---------- Para no perderse el final ---------- */
+  const CLAVE_AJUSTES = 'mi2027:foco-ajustes';
+  let encendida = true;
+  try { encendida = JSON.parse(localStorage.getItem(CLAVE_AJUSTES))?.pantalla !== false; } catch { /* valor inicial */ }
+  let bloqueo = null; // mantiene la pantalla encendida mientras corre el bloque
+  let pidiendo = false;
+  async function cuidarPantalla() {
+    if (!('wakeLock' in navigator)) return;
+    const hace = () => encendida && Boolean(t?.fin) && !document.hidden;
+    if (hace() && !bloqueo && !pidiendo) {
+      pidiendo = true;
+      try {
+        const nuevo = await navigator.wakeLock.request('screen');
+        bloqueo = nuevo;
+        nuevo.addEventListener('release', () => { if (bloqueo === nuevo) bloqueo = null; });
+      } catch { /* sin batería o sin permiso: sigue igual */ }
+      pidiendo = false;
+    }
+    if (!hace() && bloqueo) { const b = bloqueo; bloqueo = null; b.release().catch(() => {}); }
+  }
+  $('#foco-pantalla').checked = encendida;
+  $('#foco-pantalla').closest('label').hidden = !('wakeLock' in navigator);
+  $('#foco-pantalla').addEventListener('change', (ev) => {
+    encendida = ev.target.checked;
+    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify({ pantalla: encendida })); } catch { /* se usa solo ahora */ }
+    cuidarPantalla();
+  });
+
+  const hayAvisos = 'Notification' in window && 'serviceWorker' in navigator && location.protocol !== 'file:';
+  function pintarAvisos() {
+    const permiso = hayAvisos ? Notification.permission : 'no';
+    $('#foco-avisos').hidden = permiso !== 'default';
+    $('#foco-nota').textContent = permiso === 'granted' ? 'Te avisaré si estás en otra ventana. Con el celular bloqueado, el aviso puede llegar tarde.'
+      : permiso === 'denied' ? 'Los avisos están bloqueados en el navegador.' : '';
+  }
+  $('#foco-avisos').addEventListener('click', async () => {
+    await Notification.requestPermission();
+    pintarAvisos();
+  });
+  pintarAvisos();
+  async function notificar() {
+    if (!document.hidden || !hayAvisos || Notification.permission !== 'granted') return;
+    try {
+      const sw = await navigator.serviceWorker.ready;
+      await sw.showNotification('¡Bloque de foco completado!', { body: 'Tómate un descanso.', icon: 'iconos/icono-192.png', tag: 'foco', lang: 'es' });
+    } catch { /* queda el sonido */ }
+  }
+
   function terminar() {
     const { fin } = t;
     // Con dos pestañas abiertas, solo la primera que llega cuenta el bloque.
@@ -63,6 +111,8 @@ Mi.foco = (() => {
     // El bloque cuenta para el día en que terminó.
     const clave = datos.clave(datos.fechaDelDia(new Date(fin)));
     sonar();
+    navigator.vibrate?.([200, 100, 200]);
+    notificar();
     avisar('¡Bloque de foco completado! Tómate un descanso.');
     Mi.medallas.celebrar(() => cambiar((e) => {
       const dia = e.dias[clave] = e.dias[clave] || {};
@@ -77,6 +127,7 @@ Mi.foco = (() => {
     const corriendo = Boolean(t?.fin);
     if (corriendo && !reloj) reloj = setInterval(avanzar, 250);
     if (!corriendo && reloj) { clearInterval(reloj); reloj = null; }
+    cuidarPantalla();
   }
 
   function pintar() {
@@ -121,7 +172,7 @@ Mi.foco = (() => {
   const corregir = (n) => ui.cambiarDia((d) => { d.foco = Math.min(50, Math.max(0, (d.foco || 0) + n)); });
   $('#foco-menos').addEventListener('click', () => corregir(-1));
   $('#foco-mas').addEventListener('click', () => corregir(1));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) avanzar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cuidarPantalla(); else avanzar(); });
 
   return {
     pintar,

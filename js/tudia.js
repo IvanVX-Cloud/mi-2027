@@ -11,8 +11,8 @@ Mi.tudia = (() => {
     const clave = datos.claveVista();
     const eventos = datos.eventosDe(clave);
     $('#tudia-eventos').replaceChildren(...eventos.map((e) => {
-      const b = crear('button', { type: 'button', class: 'evento' }, crear('span', { class: 'evento-hora' }, e.hora || 'Todo el día'), crear('span', {}, e.texto));
-      b.addEventListener('click', () => Mi.semana.abrir(e));
+      const b = crear('button', { type: 'button', class: 'evento' }, Mi.semana.horaDe(e), crear('span', {}, e.texto));
+      b.addEventListener('click', () => Mi.semana.abrir(e, clave));
       return crear('li', {}, b);
     }));
     $('#tudia-sin-eventos').hidden = eventos.length > 0;

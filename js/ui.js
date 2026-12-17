@@ -71,6 +71,14 @@ Mi.ui = (() => {
     return e;
   }
 
+  // Señala qué falta en un campo. Se ve también dentro de una ventana abierta.
+  function reclamar(campo, texto) {
+    campo.focus();
+    campo.setCustomValidity(texto);
+    campo.reportValidity();
+    campo.setCustomValidity(''); // para no trabar los demás botones
+  }
+
   // Pide confirmación. Devuelve true solo si la persona acepta.
   function confirmar({ titulo, detalle, aceptar }) {
     const ventana = $('#confirmar');
@@ -86,5 +94,5 @@ Mi.ui = (() => {
 
   const numero = new Intl.NumberFormat('es', { maximumFractionDigits: 2, useGrouping: 'always' });
 
-  return { $, $$, avisar, cambiar, cambiarDia, confirmar, crear, llenar, quitar, numero: (n) => numero.format(n) };
+  return { $, $$, avisar, cambiar, cambiarDia, confirmar, crear, llenar, quitar, reclamar, numero: (n) => numero.format(n) };
 })();
