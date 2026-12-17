@@ -1,8 +1,8 @@
 /* Guarda una copia de la app para abrirla sin internet. Tus datos no pasan por aquí. */
-const COPIA = 'mi2027-v4';
+const COPIA = 'mi2027-v5';
 const ARCHIVOS = [
   './', 'manifest.json', 'css/estilos.css',
-  ...['datos', 'led', 'ui', 'medallas', 'habitos', 'listas', 'perfil', 'semana', 'universidad', 'tudia', 'tarjetas', 'respaldo', 'notas', 'metas',
+  ...['datos', 'led', 'ui', 'medallas', 'habitos', 'listas', 'perfil', 'semana', 'universidad', 'calendario', 'tudia', 'tarjetas', 'respaldo', 'notas', 'metas',
     'energia', 'actividad', 'foco', 'hoy', 'app', 'instalar'].map((n) => `js/${n}.js`),
   'iconos/icono-32.png', 'iconos/icono-180.png', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-completo-512.png',
 ];

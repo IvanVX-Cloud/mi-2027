@@ -583,6 +583,18 @@ a.enlace { display: inline-flex; align-items: center; }
 .evento-uni.lista { opacity: .62; text-decoration: line-through; }
 .corto { display: none; }
 
+/* Pasar al calendario */
+.a-calendario { justify-self: start; margin-left: 6px; }
+.cal-opciones { margin-top: 8px; }
+.cal-opciones .marca-item { min-height: 46px; }
+#cal-uno { margin-top: 14px; }
+.cal-lista { list-style: none; margin: 10px 0 0; padding: 0; }
+.cal-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borde); }
+.cal-lista li > div { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.cal-lista strong { display: block; font-weight: 600; }
+.cal-lista .nota { color: var(--tinta-2); font-size: .9rem; }
+.cal-lista .boton { flex: none; padding: 0 14px; }
+
 /* Mi semana */
 .cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 6px 4px; }
 .nota-cabeza { flex-basis: 100%; color: var(--tinta-2); font-size: 1.1rem; }
@@ -743,6 +755,7 @@ dialog p { color: var(--tinta-2); overflow-wrap: anywhere; }
 .mensaje.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
 @media (max-width: 480px) {
+  .cabeza .navegador { flex-wrap: wrap; }
   dialog { padding: 24px 20px; }
   .dos .campo { padding: 0 10px; }
 }

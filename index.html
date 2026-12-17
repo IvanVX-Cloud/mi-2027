@@ -274,6 +274,7 @@
           <p class="nota-cabeza" id="semana-titulo" role="status"></p>
         </div>
         <ul class="agenda" id="agenda"></ul>
+        <button type="button" class="enlace a-calendario" data-accion="calendario">Pasar al calendario del celular</button>
         <div class="tarjeta vidrio">
           <h2>Resumen de hábitos</h2>
           <p class="nota">Cada luz es un día en que cumpliste tu meta. Para corregir un día, toca su número arriba.</p>
@@ -286,7 +287,10 @@
       <section class="vista" data-vista="universidad" aria-labelledby="t-universidad" hidden>
         <div class="cabeza">
           <h1 id="t-universidad" tabindex="-1">Universidad</h1>
-          <a class="boton boton-suave" id="abrir-campus" target="_blank" rel="noopener noreferrer" hidden>Ir al campus ↗</a>
+          <div class="navegador">
+            <button type="button" class="boton boton-suave" data-accion="calendario">Pasar al calendario</button>
+            <a class="boton boton-suave" id="abrir-campus" target="_blank" rel="noopener noreferrer" hidden>Ir al campus ↗</a>
+          </div>
         </div>
         <div class="tarjeta vidrio t-entregas">
           <div class="fila-titulo con-boton"><h2>Entregas y exámenes</h2><button type="button" class="boton boton-fuerte" id="entrega-nueva">Agregar</button></div>
@@ -510,6 +514,34 @@
     </form>
   </dialog>
 
+  <dialog id="ventana-calendario" aria-labelledby="t-calendario">
+    <form method="dialog">
+      <h2 id="t-calendario">Pasar al calendario</h2>
+      <p>Es una copia: si después cambias algo aquí, tendrás que enviarlo otra vez.</p>
+      <div class="cal-opciones">
+        <label class="marca-item"><input type="checkbox" data-cal="clases"><span>Clases en vivo</span></label>
+        <label class="marca-item"><input type="checkbox" data-cal="entregas"><span>Entregas y exámenes pendientes</span></label>
+        <label class="marca-item"><input type="checkbox" data-cal="eventos"><span>Eventos de Mi semana</span></label>
+      </div>
+      <p class="nota" id="cal-sin-fin" hidden>Las clases sin fecha final se envían por 6 meses.</p>
+      <div class="dos">
+        <div><label for="cal-aviso-entregas">Avisar entregas</label><select class="campo" id="cal-aviso-entregas" data-cal="avisoEntregas"><option value="180">3 horas antes</option><option value="1440">1 día antes</option><option value="2880">2 días antes</option><option value="">Sin aviso</option></select></div>
+        <div><label for="cal-aviso-clases">Avisar clases</label><select class="campo" id="cal-aviso-clases" data-cal="avisoClases"><option value="10">10 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="">Sin aviso</option></select></div>
+      </div>
+      <h3 class="otro-campo">Todo junto</h3>
+      <p>Crea un archivo que abres con el calendario del iPhone o importas a Google Calendar desde la computadora. <span id="cal-cuenta" role="status"></span></p>
+      <div class="acciones">
+        <button type="button" class="boton boton-fuerte" id="cal-archivo">Crear archivo</button>
+        <button class="boton boton-suave">Cerrar</button>
+      </div>
+      <details id="cal-uno">
+        <summary>Uno por uno en Google Calendar</summary>
+        <p>Lo más práctico en Android. Se abre Google Calendar con todo lleno y tú tocas Guardar. Ahí valen los avisos de tu cuenta de Google.</p>
+        <ul class="cal-lista" id="cal-lista"></ul>
+      </details>
+    </form>
+  </dialog>
+
   <dialog id="editor-nota" aria-label="Nota">
     <form method="dialog">
       <input class="nota-campo nota-campo-titulo" id="nota-titulo" type="text" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
@@ -576,6 +608,7 @@
   <script src="js/perfil.js"></script>
   <script src="js/semana.js"></script>
   <script src="js/universidad.js"></script>
+  <script src="js/calendario.js"></script>
   <script src="js/tudia.js"></script>
   <script src="js/tarjetas.js"></script>
   <script src="js/respaldo.js"></script>

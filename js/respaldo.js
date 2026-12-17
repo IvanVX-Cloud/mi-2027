@@ -27,15 +27,11 @@ Mi.respaldo = (() => {
   const momento = (v) => (Number.isFinite(v) && v > 0 ? Math.min(v, Date.now()) : 0);
   const anotar = (cambios) => { escribir(CLAVE_FECHA, { ...leer(CLAVE_FECHA), ...cambios }); pintar(); };
 
-  function exportar() {
-    const url = URL.createObjectURL(new Blob([datos.exportar()], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mi-2027-respaldo-${datos.clave(new Date())}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  async function exportar() {
+    const ok = await ui.entregarArchivo(`mi-2027-respaldo-${datos.clave(new Date())}.json`, datos.exportar(), 'application/json');
+    if (!ok) return;
     anotar({ ultimo: Date.now(), espera: 0 });
-    avisar('Respaldo creado. Búscalo en tus descargas.');
+    avisar(ui.esApple ? 'Respaldo creado.' : 'Respaldo creado. Búscalo en tus descargas.');
   }
   $('#exportar').addEventListener('click', exportar);
   $('#recordar-exportar').addEventListener('click', exportar);

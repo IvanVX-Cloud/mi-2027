@@ -1,10 +1,9 @@
 /* Instalar la app y abrirla sin internet. */
 (() => {
-  const { $, avisar } = Mi.ui;
+  const { $, avisar, esApple } = Mi.ui;
   const boton = $('#instalar');
   const estado = $('#estado-instalar');
   const abiertaComoApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const esApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let invitacion = null; // la da el navegador cuando la app se puede instalar
   let copiaLista = false;
   let instalada = abiertaComoApp;

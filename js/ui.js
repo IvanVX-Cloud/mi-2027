@@ -79,6 +79,28 @@ Mi.ui = (() => {
     campo.setCustomValidity(''); // para no trabar los demás botones
   }
 
+  const esApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // Entrega un archivo. En iPhone usa el menú Compartir, porque las descargas fallan en apps instaladas.
+  // Devuelve false si la persona lo canceló.
+  async function entregarArchivo(nombre, contenido, tipo) {
+    if (esApple && navigator.canShare) {
+      const archivo = new File([contenido], nombre, { type: tipo });
+      if (navigator.canShare({ files: [archivo] })) {
+        try {
+          await navigator.share({ files: [archivo] });
+          return true;
+        } catch (error) {
+          if (error.name === 'AbortError') return false;
+        }
+      }
+    }
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const a = crear('a', { href: url, download: nombre });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return true;
+  }
+
   // Pide confirmación. Devuelve true solo si la persona acepta.
   function confirmar({ titulo, detalle, aceptar }) {
     const ventana = $('#confirmar');
@@ -94,5 +116,5 @@ Mi.ui = (() => {
 
   const numero = new Intl.NumberFormat('es', { maximumFractionDigits: 2, useGrouping: 'always' });
 
-  return { $, $$, avisar, cambiar, cambiarDia, confirmar, crear, llenar, quitar, reclamar, numero: (n) => numero.format(n) };
+  return { $, $$, avisar, cambiar, cambiarDia, confirmar, crear, llenar, quitar, reclamar, esApple, entregarArchivo, numero: (n) => numero.format(n) };
 })();
