@@ -38,6 +38,9 @@ Mi.datos = (() => {
     if (d.ejercicio !== true) delete d.ejercicio;
     if (num(d.pasos, 0, 100000)) d.pasos = Math.round(d.pasos); else delete d.pasos;
     if (num(d.foco, 0, 50)) d.foco = Math.round(d.foco); else delete d.foco;
+    // Bloques de foco de cada materia: { id: cantidad }
+    if (esObjeto(d.focoMateria)) d.focoMateria = Object.fromEntries(Object.entries(d.focoMateria).filter(([, v]) => Number.isInteger(v) && v > 0 && v <= 50));
+    else delete d.focoMateria;
     if (Array.isArray(d.lectura)) d.lectura = d.lectura.filter((v) => Number.isInteger(v) && v > 0 && v <= 100); else delete d.lectura;
     for (const campo of ['rutina', 'marcas', 'rachas', 'habitos']) if (!esObjeto(d[campo])) delete d[campo];
     if (d.minimo !== true) delete d.minimo;
@@ -120,12 +123,13 @@ Mi.datos = (() => {
     return origen.filter((e) => esObjeto(e) && typeof e.texto === 'string' && e.texto.trim() && /^\d{4}-\d{2}-\d{2}$/.test(e.fecha))
       .map((e) => ({ id: conId(e), texto: e.texto.trim().slice(0, 100), fecha: e.fecha, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.hora) ? e.hora : '', ...limpiarRepeticion(e) }));
   }
-  function limpiarNotas(origen) {
+  function limpiarNotas(origen, materias) {
     if (!Array.isArray(origen)) return [];
     const texto = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
     return origen.filter(esObjeto).slice(0, TOPE_NOTAS).map((n) => ({
       id: conId(n), titulo: texto(n.titulo, 100), texto: texto(n.texto, 10000),
       color: COLORES_NOTA.includes(n.color) ? n.color : 'violeta', fijada: n.fijada === true,
+      materia: materias.some((m) => m.id === n.materia) ? n.materia : '',
       editada: n.editada > 0 && n.editada < 8e15 ? Math.round(n.editada) : Date.now(),
     })).filter((n) => n.titulo.trim() || n.texto.trim());
   }
@@ -192,6 +196,16 @@ Mi.datos = (() => {
     } catch { return ''; }
   }
   const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+  const TOPE_TEMAS = 60;
+  const TOPE_TARJETAS = 1000;
+  // Plan de estudio de una entrega, o null si no tiene.
+  function limpiarPlan(p) {
+    if (!esObjeto(p) || !Array.isArray(p.temas)) return null;
+    const temas = p.temas.filter((t) => esObjeto(t) && typeof t.texto === 'string' && t.texto.trim() && esFecha(t.fecha)).slice(0, TOPE_TEMAS)
+      .map((t) => ({ texto: t.texto.trim().slice(0, 120), hecho: t.hecho === true, fecha: t.fecha }));
+    const dias = Array.isArray(p.dias) ? [1, 2, 3, 4, 5, 6, 7].filter((d) => p.dias.includes(d)) : [];
+    return temas.length ? { temas, dias: dias.length ? dias : [1, 2, 3, 4, 5, 6, 7] } : null;
+  }
   const TOPE_MODULOS = 99;
   function limpiarModulos(m) {
     const modulos = Number.isInteger(m.modulos) && enRango(m.modulos, 1, TOPE_MODULOS) ? m.modulos : 0;
@@ -224,8 +238,14 @@ Mi.datos = (() => {
       tipo: TIPOS_ENTREGA.some(([t]) => t === e.tipo) ? e.tipo : 'otro', fecha: e.fecha, hora: esHora(e.hora) ? e.hora : '',
       enlace: limpiarEnlace(e.enlace), hecha: e.hecha === true,
       peso: enRango(e.peso, 0, 100) && e.peso > 0 ? e.peso : null, nota: enRango(e.nota, 0, 1000) ? e.nota : null,
+      plan: esFecha(e.fecha) ? limpiarPlan(e.plan) : null,
     }));
-    return { campus: limpiarEnlace(x.campus), escala: limpiarEscala(x.escala), materias, entregas };
+    const tarjetas = (Array.isArray(x.tarjetas) ? x.tarjetas : [])
+      .filter((t) => esObjeto(t) && texto(t.frente, 300) && texto(t.dorso, 600) && materias.some((m) => m.id === t.materia)).slice(0, TOPE_TARJETAS).map((t) => ({
+        id: idLibre(t), materia: t.materia, frente: texto(t.frente, 300), dorso: texto(t.dorso, 600),
+        caja: Number.isInteger(t.caja) && enRango(t.caja, 0, 5) ? t.caja : 0, toca: esFecha(t.toca) ? t.toca : '2000-01-01',
+      }));
+    return { campus: limpiarEnlace(x.campus), escala: limpiarEscala(x.escala), materias, entregas, tarjetas };
   }
 
   // Tarjetas de Hoy, en su orden original.
@@ -265,6 +285,7 @@ Mi.datos = (() => {
     metas.suenoMax = Math.max(metas.suenoMin, metas.suenoMax);
     const rueda = limpiarRueda(x.rueda);
     const ruedaHistoria = limpiarHistoria(x.ruedaHistoria);
+    const universidad = limpiarUniversidad(x.universidad);
     // Una rueda de antes de que existiera el historial cuenta como la de este mes.
     if (Object.keys(rueda).length && !Object.keys(ruedaHistoria).length) {
       const hoy = new Date();
@@ -282,13 +303,13 @@ Mi.datos = (() => {
       rutina: limpiarRutina(x.rutina),
       listas: limpiarListas(x.listas),
       eventos: limpiarEventos(x.eventos),
-      notas: limpiarNotas(x.notas),
+      notas: limpiarNotas(x.notas, universidad.materias),
       rueda,
       ruedaHistoria,
       metasAno: limpiarMetasAno(x.metasAno),
       top10: limpiarTop10(x.top10),
       tarjetas: limpiarTarjetas(x.tarjetas),
-      universidad: limpiarUniversidad(x.universidad),
+      universidad,
       dias: limpiarDias(x.dias),
     };
   }
@@ -340,6 +361,9 @@ Mi.datos = (() => {
     TOPE_ENTREGAS,
     TOPE_CLASES,
     TOPE_MODULOS,
+    TOPE_TEMAS,
+    TOPE_TARJETAS,
+    COLORES_NOTA,
     limpiarEnlace,
     recargar() { estado = leer(); },
 

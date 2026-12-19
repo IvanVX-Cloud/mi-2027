@@ -633,7 +633,8 @@ a.enlace { display: inline-flex; align-items: center; }
 .entregas { list-style: none; margin: 8px 0 0; padding: 0; }
 .entrega { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 8px 0; border-top: 1px solid var(--borde); }
 .entregas > .entrega:first-child { border-top: 0; }
-.entrega > .enlace { grid-column: 3; }
+.entrega-enlaces { grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 14px; }
+.atrasado { color: var(--luz-ambar) !important; }
 .entrega > .marca-item { grid-column: 4; padding: 10px 0 10px 8px; }
 .plazo { display: flex; align-items: baseline; gap: 7px; color: var(--tinta-2); font-size: .85rem; line-height: 1.1; }
 .plazo-numero svg { width: auto; height: 30px; }
@@ -688,6 +689,47 @@ a.enlace { display: inline-flex; align-items: center; }
 .filas-notas .campo { margin: 0; padding: 0 10px; min-width: 0; }
 .filas-notas .n-peso, .filas-notas .n-nota { width: 100%; text-align: center; }
 .filas-notas label span { display: none; }
+
+/* Estudio: apuntes, plan y tarjetas de repaso */
+.materia-estudio { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 12px; }
+.materia-estudio .nota { flex-basis: 100%; margin: 0; }
+.caja-foco-materia { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 16px; }
+.caja-foco-materia .campo { margin: 0; }
+.pastillas { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+.pastilla {
+  flex: none; max-width: 240px; min-height: 44px; padding: 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+  border: 1px solid rgba(var(--color-nota, 190, 170, 255), .55); border-radius: 999px; background: rgba(var(--color-nota, 185, 165, 255), .12); transition: background .25s, color .25s;
+}
+.pastilla[aria-pressed="true"] { background: var(--luz); border-color: var(--luz); color: var(--noche); font-weight: 620; }
+.plan-dias { max-width: 380px; }
+.plan-lista { list-style: none; margin: 8px 0 0; padding: 0; }
+.plan-lista h3 { margin-top: 12px; color: var(--tinta-2); font-weight: 500; }
+.plan-lista h3::first-letter { text-transform: uppercase; }
+.plan-lista .marcas { margin: 0; }
+.plan-lista .marca-item { min-height: 44px; }
+#caja-temas label, #caja-varias label { display: block; margin-top: 6px; }
+.t-repaso { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 22px; }
+#repaso-numero svg { width: auto; height: 52px; }
+.t-repaso .nota { margin: 2px 0 0; }
+.lista-tarjetas { list-style: none; margin: 14px 0 0; padding: 0; }
+.lista-tarjetas li { display: grid; grid-template-columns: minmax(0, 1fr) 50px; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--borde); }
+.tarjeta-ver { display: grid; gap: 2px; min-height: 48px; padding: 4px 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; line-height: 1.35; cursor: pointer; }
+.tarjeta-ver strong { font-weight: 600; }
+.tarjeta-ver .nota { color: var(--tinta-2); }
+.sesion form { display: grid; gap: 16px; }
+.sesion-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sesion .barra { margin: 0; }
+.sesion-carta {
+  display: grid; align-content: safe center; gap: 16px; min-height: min(300px, 42dvh); max-height: 46dvh; overflow-y: auto; padding: 22px; text-align: center;
+  border: 1px solid rgba(var(--color-nota, 190, 170, 255), .6); border-radius: var(--radio); background: rgba(var(--color-nota, 185, 165, 255), .13);
+}
+.sesion-carta p { white-space: pre-wrap; }
+.sesion .sesion-frente { color: var(--tinta); font-size: 1.35rem; font-weight: 620; line-height: 1.35; text-align: center; }
+.sesion .sesion-dorso { padding-top: 16px; border-top: 1px dashed rgba(var(--color-nota, 190, 170, 255), .6); color: var(--tinta); font-size: 1.15rem; line-height: 1.45; }
+.sesion-dorso:focus { outline: none; }
+.sesion-respuestas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sesion-respuestas .boton { flex-direction: column; gap: 0; min-height: 62px; padding: 6px 4px; border-radius: 20px; line-height: 1.25; }
+.sesion-respuestas span { font-size: .8rem; font-weight: 450; }
 
 /* Pasar al calendario */
 .a-calendario { justify-self: start; margin-left: 6px; }
@@ -813,9 +855,11 @@ a.enlace { display: inline-flex; align-items: center; }
   .meta { padding: 18px 16px; }
   .meta:nth-child(2), .meta:nth-child(6) { grid-column: 1 / -1; }
   .metas-ano { grid-template-columns: minmax(0, 1fr); }
+  .t-repaso { grid-template-columns: auto minmax(0, 1fr); }
+  .t-repaso .boton { grid-column: 1 / -1; }
   .entrega { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 0 10px; }
   .entrega > .marca-item { grid-column: 3; grid-row: 1; }
-  .entrega > .enlace { grid-column: 2; grid-row: 2; justify-self: start; margin-left: 12px; }
+  .entrega-enlaces { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; margin-left: 12px; }
   .plazo { flex-direction: column; gap: 5px; }
   .plazo-numero svg { height: 24px; }
   .area { grid-template-columns: 94px minmax(0, 1fr) 24px; gap: 8px; }

@@ -233,6 +233,7 @@
               <button type="button" class="boton boton-fuerte" id="foco-empezar">Empezar</button>
               <button type="button" class="boton boton-suave" id="foco-reiniciar">Reiniciar</button>
             </div>
+            <div class="caja-foco-materia" id="caja-foco-materia" hidden><label for="foco-materia">Estudiando</label><select class="campo" id="foco-materia"></select></div>
             <div class="bloques" id="foco-bloques" aria-hidden="true"></div>
             <p id="foco-estado"></p>
             <div class="foco-ajustes solo-hoy">
@@ -320,6 +321,11 @@
           <div id="entregas"></div>
           <details id="caja-hechas" hidden><summary id="titulo-hechas">Hechas</summary><ul class="entregas" id="entregas-hechas"></ul></details>
         </div>
+        <div class="tarjeta vidrio t-repaso" id="t-repaso" hidden>
+          <div id="repaso-numero"></div>
+          <div><h2>Repaso</h2><p class="nota" id="repaso-texto"></p></div>
+          <button type="button" class="boton boton-fuerte" id="repasar">Repasar</button>
+        </div>
         <div class="titulo-seccion con-boton">
           <h2>Mis materias</h2>
           <button type="button" class="boton boton-fuerte" id="materia-nueva">Nueva materia</button>
@@ -358,6 +364,7 @@
             <button type="button" class="boton boton-fuerte" id="nota-nueva">Nueva nota</button>
           </div>
         </div>
+        <div class="pastillas" id="notas-filtro" role="group" aria-label="Ver apuntes de" hidden></div>
         <p class="vacio-grafico" id="notas-vacio" role="status"></p>
         <ul class="notas" id="lista-notas"></ul>
       </section>
@@ -569,6 +576,71 @@
     </form>
   </dialog>
 
+  <dialog id="editor-plan" aria-labelledby="t-plan">
+    <form method="dialog" novalidate>
+      <h2 id="t-plan" tabindex="-1">Plan</h2>
+      <p id="plan-fecha"></p>
+      <details id="caja-temas">
+        <summary>Temas y días de estudio</summary>
+        <label for="plan-temas">Temas, uno por renglón</label>
+        <textarea class="campo campo-pasos" id="plan-temas" rows="5" maxlength="7500"></textarea>
+        <p class="otro-campo" id="t-plan-dias">¿Qué días puedes estudiar?</p>
+        <div class="semana plan-dias" id="plan-dias" role="group" aria-labelledby="t-plan-dias"></div>
+      </details>
+      <p class="estado" id="plan-resumen" role="status"></p>
+      <button type="button" class="enlace" id="plan-repartir" hidden>Volver a repartir desde hoy</button>
+      <ul class="plan-lista" id="plan-lista"></ul>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar" id="plan-guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button class="boton boton-suave" value="quitar" id="plan-quitar">Quitar plan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-tarjetas-repaso" aria-labelledby="t-tarjetas-repaso">
+    <form method="dialog" novalidate>
+      <h2 id="t-tarjetas-repaso">Tarjetas</h2>
+      <p id="tarjetas-cuenta" role="status"></p>
+      <label class="otro-campo" for="tarjeta-frente">Pregunta</label>
+      <textarea class="campo campo-pasos" id="tarjeta-frente" rows="2" maxlength="300"></textarea>
+      <label class="otro-campo" for="tarjeta-dorso">Respuesta</label>
+      <textarea class="campo campo-pasos" id="tarjeta-dorso" rows="2" maxlength="600"></textarea>
+      <div class="acciones">
+        <button type="button" class="boton boton-fuerte" id="tarjeta-guardar">Agregar</button>
+        <button type="button" class="boton boton-suave" id="tarjeta-dejar" hidden>No cambiar</button>
+        <button type="button" class="boton boton-suave" id="repasar-estas" hidden>Repasar</button>
+        <button class="boton boton-suave">Cerrar</button>
+      </div>
+      <details id="caja-varias">
+        <summary>Agregar varias de una vez</summary>
+        <label for="varias">Una por renglón: pregunta ; respuesta</label>
+        <textarea class="campo campo-pasos" id="varias" rows="5" placeholder="Capital de Perú ; Lima"></textarea>
+        <div class="acciones"><button type="button" class="boton boton-suave" id="varias-agregar">Agregar todas</button></div>
+      </details>
+      <ul class="lista-tarjetas" id="lista-tarjetas"></ul>
+    </form>
+  </dialog>
+
+  <dialog class="sesion" id="sesion" aria-label="Repaso">
+    <form method="dialog">
+      <div class="sesion-cabeza"><p id="sesion-cuenta" role="status"></p><button class="boton boton-suave" id="sesion-salir">Salir</button></div>
+      <div class="barra" id="sesion-barra" aria-hidden="true"><i></i></div>
+      <div class="sesion-carta" id="sesion-carta">
+        <p class="nota" id="sesion-materia"></p>
+        <p class="sesion-frente" id="sesion-frente"></p>
+        <p class="sesion-dorso" id="sesion-dorso" tabindex="-1" hidden></p>
+      </div>
+      <p class="sesion-frente" id="sesion-fin" hidden></p>
+      <button type="button" class="boton boton-fuerte sesion-ver" id="sesion-ver">Ver respuesta</button>
+      <div class="sesion-respuestas" id="sesion-respuestas" hidden>
+        <button type="button" class="boton boton-suave" value="mal">No la supe<span></span></button>
+        <button type="button" class="boton boton-suave" value="costo">Me costó<span></span></button>
+        <button type="button" class="boton boton-fuerte" value="bien">La supe<span></span></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="ventana-calendario" aria-labelledby="t-calendario">
     <form method="dialog">
       <h2 id="t-calendario">Pasar al calendario</h2>
@@ -602,6 +674,7 @@
       <input class="nota-campo nota-campo-titulo" id="nota-titulo" type="text" maxlength="100" placeholder="Título" aria-label="Título" autocomplete="off">
       <textarea class="nota-campo" id="nota-texto" maxlength="10000" rows="9" placeholder="Escribe aquí" aria-label="Texto de la nota"></textarea>
       <div class="colores" role="radiogroup" aria-label="Color de la nota"><label><input type="radio" name="color-nota" value="violeta"><span data-color="violeta"></span><span class="solo-lector">Violeta</span></label><label><input type="radio" name="color-nota" value="rosa"><span data-color="rosa"></span><span class="solo-lector">Rosa</span></label><label><input type="radio" name="color-nota" value="azul"><span data-color="azul"></span><span class="solo-lector">Azul</span></label><label><input type="radio" name="color-nota" value="verde"><span data-color="verde"></span><span class="solo-lector">Verde</span></label><label><input type="radio" name="color-nota" value="ambar"><span data-color="ambar"></span><span class="solo-lector">Ámbar</span></label></div>
+      <div class="caja-foco-materia" id="caja-nota-materia" hidden><label for="nota-materia">Materia</label><select class="campo" id="nota-materia"></select></div>
       <div class="acciones">
         <button class="boton boton-fuerte">Listo</button>
         <button type="button" class="boton boton-suave" id="nota-fijar" aria-pressed="false">Fijar</button>
@@ -665,6 +738,8 @@
   <script src="js/semana.js"></script>
   <script src="js/universidad.js"></script>
   <script src="js/calificaciones.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/repaso.js"></script>
   <script src="js/calendario.js"></script>
   <script src="js/tudia.js"></script>
   <script src="js/tarjetas.js"></script>

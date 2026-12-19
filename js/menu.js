@@ -124,7 +124,8 @@ Mi.menu = (() => {
     const medallas = Mi.medallas.posibles();
     const ganadas = medallas.filter((m) => m.gana(dia, metas)).length;
     const pendientes = universidad.entregas.filter((e) => !e.hecha);
-    const cosas = datos.eventosDe(hoy).length + datos.clasesDe(hoy).length + pendientes.filter((e) => e.fecha === hoy).length;
+    const cosas = datos.eventosDe(hoy).length + datos.clasesDe(hoy).length + pendientes.filter((e) => e.fecha === hoy).length + Mi.plan.pendientesDe(hoy);
+    const repasar = Mi.repaso.paraHoy();
     const f = datos.fechaDelDia();
     const limite = datos.clave(new Date(f.getFullYear(), f.getMonth(), f.getDate() + 3));
     const hechos = listas.habitos.filter((h) => dia.habitos?.[h.id] === true).length;
@@ -133,7 +134,7 @@ Mi.menu = (() => {
       hoy: { texto: medallas.length ? `${ganadas} de ${medallas.length} medallas` : 'Tu día', parte: medallas.length ? ganadas / medallas.length : 0 },
       semana: { texto: cosas ? `${plural(cosas, 'cosa', 'cosas')} hoy` : 'Nada para hoy' },
       universidad: {
-        texto: pendientes.length ? plural(pendientes.length, 'pendiente', 'pendientes') : 'Al día',
+        texto: pendientes.length ? plural(pendientes.length, 'pendiente', 'pendientes') : repasar ? `${plural(repasar, 'tarjeta', 'tarjetas')} hoy` : 'Al día',
         aviso: pendientes.filter((e) => e.fecha && e.fecha <= limite).length, // vencidas o de los próximos 3 días
       },
       habitos: { texto: listas.habitos.length ? `${hechos} de ${listas.habitos.length} hoy` : 'Crea el primero', parte: listas.habitos.length ? hechos / listas.habitos.length : 0 },

@@ -101,6 +101,38 @@ Mi.foco = (() => {
     } catch { /* queda el sonido */ }
   }
 
+  /* ---------- Qué materia estudias ---------- */
+  const CLAVE_MATERIA = 'mi2027:foco-materia';
+  function materiaElegida() {
+    let id = '';
+    try { id = localStorage.getItem(CLAVE_MATERIA) || ''; } catch { /* ninguna */ }
+    return datos.estado.universidad.materias.some((m) => m.id === id) ? id : '';
+  }
+  $('#foco-materia').addEventListener('change', (ev) => {
+    try { localStorage.setItem(CLAVE_MATERIA, ev.target.value); } catch { /* vale solo por ahora */ }
+  });
+  function pintarMaterias() {
+    const { materias } = datos.estado.universidad;
+    $('#caja-foco-materia').hidden = !materias.length;
+    if (document.activeElement === $('#foco-materia')) return; // no se cierra mientras eliges
+    $('#foco-materia').replaceChildren(crear('option', { value: '' }, 'Otra cosa'), ...materias.map((m) => crear('option', { value: m.id }, m.nombre)));
+    $('#foco-materia').value = materiaElegida();
+  }
+  // Suma o resta un bloque del día y, si hay una elegida, de su materia.
+  function sumarBloque(dia, n) {
+    dia.foco = Math.min(50, Math.max(0, (dia.foco || 0) + n));
+    const de = { ...dia.focoMateria };
+    const total = () => Object.values(de).reduce((a, b) => a + b, 0);
+    const id = materiaElegida();
+    if (n > 0 && id && total() < dia.foco) de[id] = (de[id] || 0) + 1;
+    while (total() > dia.foco) { // nunca hay más bloques por materia que en el día
+      const k = de[id] ? id : Object.keys(de)[0];
+      if (--de[k] < 1) delete de[k];
+    }
+    if (Object.keys(de).length) dia.focoMateria = de;
+    else delete dia.focoMateria;
+  }
+
   function terminar() {
     const { fin } = t;
     // Con dos pestañas abiertas, solo la primera que llega cuenta el bloque.
@@ -116,9 +148,10 @@ Mi.foco = (() => {
     avisar('¡Bloque de foco completado! Tómate un descanso.');
     Mi.medallas.celebrar(() => cambiar((e) => {
       const dia = e.dias[clave] = e.dias[clave] || {};
-      dia.foco = Math.min(50, (dia.foco || 0) + 1);
+      sumarBloque(dia, 1);
     }));
     Mi.hoy.pintar();
+    Mi.universidad.pintar();
   }
 
   function avanzar() {
@@ -169,13 +202,29 @@ Mi.foco = (() => {
   });
   $('#foco-reiniciar').addEventListener('click', () => poner(null));
   // En un día pasado no hay temporizador: los bloques se corrigen a mano.
-  const corregir = (n) => ui.cambiarDia((d) => { d.foco = Math.min(50, Math.max(0, (d.foco || 0) + n)); });
+  const corregir = (n) => ui.cambiarDia((d) => sumarBloque(d, n));
   $('#foco-menos').addEventListener('click', () => corregir(-1));
   $('#foco-mas').addEventListener('click', () => corregir(1));
   document.addEventListener('visibilitychange', () => { if (document.hidden) cuidarPantalla(); else avanzar(); });
 
+  // Minutos de foco de una materia: en los últimos 7 días y en total.
+  function tiempoDe(id) {
+    const f = datos.fechaDelDia();
+    const desde = datos.clave(new Date(f.getFullYear(), f.getMonth(), f.getDate() - 6));
+    let semana = 0;
+    let total = 0;
+    for (const [clave, d] of Object.entries(datos.estado.dias)) {
+      const n = d.focoMateria?.[id] || 0;
+      total += n;
+      if (clave >= desde) semana += n;
+    }
+    return { semana: semana * 25, total: total * 25 };
+  }
+
   return {
     pintar,
+    pintarMaterias,
+    tiempoDe,
     arrancar: avanzar,
     recargar() { t = leer(); avanzar(); }, // cambió en otra pestaña
   };

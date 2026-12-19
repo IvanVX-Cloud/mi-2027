@@ -16,10 +16,14 @@ Mi.ui = (() => {
       b.addEventListener('click', () => { cerrar(); deshacer(); }, { once: true });
       m.append(b);
     }
+    // Una ventana abierta tapa todo lo demás: el mensaje va dentro de ella.
+    ([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(m);
     m.classList.add('visible');
     clearTimeout(temporizador);
     temporizador = setTimeout(cerrar, deshacer ? 8000 : 3500);
   }
+
+  document.addEventListener('close', (ev) => { if (ev.target.contains($('#mensaje'))) document.body.append($('#mensaje')); }, true);
 
   // Quita elementos de una lista guardada y ofrece deshacerlo.
   // `donde` dice qué objeto la contiene; `cuales` elige los que se van.

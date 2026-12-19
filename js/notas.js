@@ -11,21 +11,40 @@ Mi.notas = (() => {
   let abierta = null; // copia de la nota que se está editando
   let espera = null;
 
+  const materias = () => datos.estado.universidad.materias;
+  const materiaDe = (n) => materias().find((m) => m.id === n.materia);
+  let filtro = ''; // materia cuyos apuntes se ven; '' = todas
+  function pintarFiltro() {
+    if (!materias().some((m) => m.id === filtro)) filtro = '';
+    $('#notas-filtro').hidden = !materias().length;
+    const boton = (id, nombre, color) => {
+      const b = crear('button', { type: 'button', class: 'pastilla', 'aria-pressed': filtro === id, 'data-color': color }, nombre);
+      b.addEventListener('click', () => {
+        filtro = id;
+        pintar();
+        $('#notas-filtro [aria-pressed="true"]').focus({ preventScroll: true });
+      });
+      return b;
+    };
+    $('#notas-filtro').replaceChildren(boton('', 'Todas', ''), ...materias().map((m) => boton(m.id, m.nombre, m.color)));
+  }
+
   function pintar() {
     if ($('[data-vista="notas"]').hidden) return;
-    const todas = datos.estado.notas;
+    pintarFiltro();
+    const todas = datos.estado.notas.filter((n) => !filtro || n.materia === filtro);
     const busca = simple($('#buscar').value.trim());
-    const notas = todas.filter((n) => !busca || simple(`${n.titulo} ${n.texto}`).includes(busca))
+    const notas = todas.filter((n) => !busca || simple(`${n.titulo} ${n.texto} ${materiaDe(n)?.nombre || ''}`).includes(busca))
       .sort((a, b) => b.fijada - a.fijada || b.editada - a.editada);
 
     $('#notas-vacio').hidden = notas.length > 0;
-    $('#notas-vacio').textContent = todas.length ? 'No hay notas que coincidan con tu búsqueda.' : 'Aún no tienes notas. Toca Nueva nota para escribir la primera.';
-    $('#nota-nueva').disabled = todas.length >= datos.TOPE_NOTAS;
+    $('#notas-vacio').textContent = todas.length ? 'No hay notas que coincidan con tu búsqueda.' : filtro ? 'Aún no tienes apuntes de esta materia. Toca Nueva nota para escribir el primero.' : 'Aún no tienes notas. Toca Nueva nota para escribir la primera.';
+    $('#nota-nueva').disabled = datos.estado.notas.length >= datos.TOPE_NOTAS;
     $('#lista-notas').replaceChildren(...notas.map((n) => {
       const b = crear('button', { type: 'button', class: 'nota-tarjeta', 'data-color': n.color });
       if (n.titulo) b.append(crear('strong', {}, n.titulo));
       if (n.texto) b.append(crear('span', { class: 'nota-texto' }, n.texto.slice(0, 400)));
-      b.append(crear('span', { class: 'nota-pie' }, `${n.fijada ? 'Fijada · ' : ''}${fechaCorta.format(n.editada)}`));
+      b.append(crear('span', { class: 'nota-pie' }, [n.fijada && 'Fijada', !filtro && materiaDe(n)?.nombre, fechaCorta.format(n.editada)].filter(Boolean).join(' · ')));
       b.addEventListener('click', () => abrir(n));
       return crear('li', {}, b);
     }));
@@ -38,6 +57,9 @@ Mi.notas = (() => {
     $('#nota-texto').value = nota.texto;
     for (const r of $$('[name="color-nota"]')) r.checked = r.value === nota.color;
     ventana.dataset.color = nota.color;
+    $('#caja-nota-materia').hidden = !materias().length;
+    $('#nota-materia').replaceChildren(crear('option', { value: '' }, 'Sin materia'), ...materias().map((m) => crear('option', { value: m.id }, m.nombre)));
+    $('#nota-materia').value = nota.materia;
     $('#nota-fijar').setAttribute('aria-pressed', nota.fijada);
     $('#nota-fijar').textContent = nota.fijada ? 'Fijada' : 'Fijar';
     ventana.showModal();
@@ -64,7 +86,11 @@ Mi.notas = (() => {
     espera = setTimeout(guardar, 400);
   }
 
-  $('#nota-nueva').addEventListener('click', () => abrir({ id: datos.nuevoId(), titulo: '', texto: '', color: 'violeta', fijada: false, editada: Date.now() }));
+  $('#nota-nueva').addEventListener('click', () => {
+    const color = materias().find((m) => m.id === filtro)?.color;
+    abrir({ id: datos.nuevoId(), titulo: '', texto: '', color: datos.COLORES_NOTA.includes(color) ? color : 'violeta', fijada: false, editada: Date.now(), materia: filtro });
+  });
+  $('#nota-materia').addEventListener('change', (ev) => editar({ materia: ev.target.value }));
   $('#buscar').addEventListener('input', pintar);
   $('#nota-titulo').addEventListener('input', (ev) => editar({ titulo: ev.target.value }, true));
   $('#nota-texto').addEventListener('input', (ev) => editar({ texto: ev.target.value }, true));
@@ -102,5 +128,5 @@ Mi.notas = (() => {
   // Si cierras la app mientras escribes, no se pierde lo último.
   window.addEventListener('pagehide', () => { if (espera) guardar(); });
 
-  return { pintar };
+  return { pintar, filtrar(id) { filtro = id; } };
 })();

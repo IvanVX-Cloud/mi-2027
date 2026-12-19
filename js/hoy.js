@@ -179,6 +179,7 @@ Mi.hoy = (() => {
     Mi.energia.pintar(ANIMOS);
     Mi.actividad.pintar();
     Mi.foco.pintar();
+    Mi.foco.pintarMaterias();
     Mi.listas.pintar();
     Mi.medallas.pintar();
     Mi.tudia.pintar();

@@ -76,7 +76,11 @@ Mi.universidad = (() => {
       crear('span', { class: 'nota' }, [textoPlazo(e), e.peso && `Vale ${numero(e.peso)} %`, e.nota !== null && `Nota: ${numero(e.nota)}`].filter(Boolean).join(' · ')));
     ver.addEventListener('click', () => abrirEntrega(e));
     const li = crear('li', { class: `entrega ${tarde ? 'vencida' : ''} ${e.hecha ? 'lista' : ''}`, 'data-color': materia?.color || '' }, cuenta, ver);
-    if (e.enlace && !e.hecha) li.append(enlace(e.enlace, 'Abrir ↗', 'enlace', `Abrir ${e.titulo} en el campus`));
+    const enlaces = crear('div', { class: 'entrega-enlaces' });
+    const plan = Mi.plan.boton(e);
+    if (plan) enlaces.append(plan);
+    if (e.enlace && !e.hecha) enlaces.append(enlace(e.enlace, 'Abrir ↗', 'enlace', `Abrir ${e.titulo} en el campus`));
+    if (enlaces.children.length) li.append(enlaces);
     li.append(crear('label', { class: 'marca-item' }, caja));
     return li;
   }
@@ -121,8 +125,26 @@ Mi.universidad = (() => {
     tarjeta.append(crear('p', { class: 'nota' }, textoClases(m)),
       crear('p', { class: 'materia-pendiente' }, suyas.length
         ? `${suyas.length} ${suyas.length === 1 ? 'pendiente' : 'pendientes'}. Lo primero: ${suyas[0].titulo}` : 'Nada pendiente'));
-    tarjeta.append(...Mi.calificaciones.bloque(m), acciones);
+    tarjeta.append(...Mi.calificaciones.bloque(m), estudio(m), acciones);
     return tarjeta;
+  }
+  const enHoras = (min) => [min >= 60 && `${Math.floor(min / 60)} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ');
+  // Apuntes, tarjetas de repaso y tiempo de foco de la materia.
+  function estudio(m) {
+    const boton = (texto, nombre, fn) => {
+      const b = crear('button', { type: 'button', class: 'enlace', 'aria-label': nombre }, texto);
+      b.addEventListener('click', fn);
+      return b;
+    };
+    const apuntes = datos.estado.notas.filter((n) => n.materia === m.id).length;
+    const tarjetas = Mi.repaso.cuantas(m.id);
+    const hoy = Mi.repaso.paraHoy(m.id);
+    const { semana, total } = Mi.foco.tiempoDe(m.id);
+    const caja = crear('div', { class: 'materia-estudio' },
+      boton(`Apuntes${apuntes ? ` (${apuntes})` : ''}`, `Apuntes de ${m.nombre}`, () => { Mi.notas.filtrar(m.id); location.hash = '#notas'; }),
+      boton(`Tarjetas${hoy ? ` (${hoy} hoy)` : tarjetas ? ` (${tarjetas})` : ''}`, `Tarjetas de repaso de ${m.nombre}`, () => Mi.repaso.abrir(m)));
+    if (total) caja.append(crear('p', { class: 'nota' }, `Foco: ${semana ? `${enHoras(semana)} en 7 días` : 'nada en 7 días'} · ${enHoras(total)} en total`));
+    return caja;
   }
   function pintarMaterias() {
     const { materias, campus } = uni();
@@ -243,14 +265,18 @@ Mi.universidad = (() => {
     const m = materiaDe(materiaAbierta);
     if (!m) return;
     const n = uni().entregas.filter((e) => e.materia === m.id).length;
+    const t = Mi.repaso.cuantas(m.id);
+    const seBorra = [n && `${n} ${n === 1 ? 'entrega' : 'entregas'}`, t && `${t} ${t === 1 ? 'tarjeta de repaso' : 'tarjetas de repaso'}`].filter(Boolean).join(' y ');
     const si = await ui.confirmar({
       titulo: `¿Eliminar «${m.nombre}»?`,
-      detalle: `${n ? `También se ${n === 1 ? 'borrará su entrega' : `borrarán sus ${n} entregas`}. ` : ''}No se puede deshacer.`, aceptar: 'Eliminar',
+      detalle: `${seBorra ? `También se ${n + t === 1 ? 'borrará' : 'borrarán'} ${seBorra}. ` : ''}Tus apuntes se quedan en Notas. No se puede deshacer.`, aceptar: 'Eliminar',
     });
     if (!si) return;
     cambiar((e) => {
       e.universidad.materias = e.universidad.materias.filter((x) => x.id !== m.id);
       e.universidad.entregas = e.universidad.entregas.filter((x) => x.materia !== m.id);
+      e.universidad.tarjetas = e.universidad.tarjetas.filter((x) => x.materia !== m.id);
+      for (const x of e.notas) if (x.materia === m.id) x.materia = '';
     });
     vMateria.close();
     refrescar();
@@ -313,6 +339,7 @@ Mi.universidad = (() => {
         fecha, hora: $('#entrega-hora').value, enlace: url,
         // Si le pones nota, ya está hecha.
         hecha: Boolean(anterior?.hecha) || (nota !== '' && (anterior?.nota ?? null) === null), peso: peso || null, nota: nota === '' ? null : nota,
+        plan: anterior?.plan || null,
       };
       if (i >= 0) entregas[i] = nueva;
       else entregas.push(nueva);
@@ -346,7 +373,7 @@ Mi.universidad = (() => {
       b.addEventListener('click', () => abrirEntrega(e));
       return { hora: e.hora, li: crear('li', {}, b) };
     });
-    return [...clases, ...entregas];
+    return [...clases, ...entregas, ...Mi.plan.filasDe(clave), ...Mi.repaso.filasDe(clave)];
   }
 
   // Tarjeta de Hoy: lo vencido y lo de las próximas dos semanas.
@@ -360,6 +387,7 @@ Mi.universidad = (() => {
   function pintar() {
     if ($('[data-vista="universidad"]').hidden) return;
     pintarEntregas();
+    Mi.repaso.pintar();
     pintarMaterias();
   }
   return { pintar, pintarHoy, filasDe, hayUrgentes: () => urgentes().length > 0 };
