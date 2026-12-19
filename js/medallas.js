@@ -40,8 +40,13 @@ Mi.medallas = (() => {
     const antes = ganadas();
     if (!fn()) return;
     const nuevas = [...ganadas()].filter((id) => !antes.has(id));
-    if (nuevas.includes(COMPLETO.id)) ui.avisar('¡Día completo! Ganaste todas las medallas.');
-    else if (nuevas.length) ui.avisar(`¡Medalla de ${MEDALLAS.find((m) => m.id === nuevas[0]).nombre.toLowerCase()} ganada!`);
+    if (nuevas.includes(COMPLETO.id)) {
+      ui.avisar('¡Día completo! Ganaste todas las medallas.');
+      Mi.animacion.fiesta();
+    } else if (nuevas.length) {
+      Mi.animacion.premiar();
+      ui.avisar(`¡Medalla de ${MEDALLAS.find((m) => m.id === nuevas[0]).nombre.toLowerCase()} ganada!`);
+    }
   }
 
   function pintarMedallas() {

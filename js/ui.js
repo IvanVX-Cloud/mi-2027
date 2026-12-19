@@ -45,6 +45,7 @@ Mi.ui = (() => {
   function cambiar(fn) {
     const ok = Mi.datos.cambiar(fn);
     if (!ok) avisar('No se pudo guardar. Revisa el espacio o los permisos del navegador.');
+    Mi.menu?.actualizar();
     return ok;
   }
 

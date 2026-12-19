@@ -6,6 +6,7 @@ Mi.universidad = (() => {
   const { $, $$, crear, cambiar, reclamar } = ui;
   const uni = () => datos.estado.universidad;
   const materiaDe = (id) => uni().materias.find((m) => m.id === id);
+  const numero = (n) => Mi.calificaciones.texto(n);
   const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   const TIPOS = Object.fromEntries(datos.TIPOS_ENTREGA);
   const diaLargo = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -21,7 +22,8 @@ Mi.universidad = (() => {
     return !e.hecha && limite < new Date();
   }
   const porFecha = (a, b) => `${a.fecha}${a.hora || '23:59'}`.localeCompare(`${b.fecha}${b.hora || '23:59'}`);
-  const pendientes = () => uni().entregas.filter((e) => !e.hecha).sort(porFecha);
+  const pendientes = () => uni().entregas.filter((e) => !e.hecha && e.fecha).sort(porFecha);
+  const sinFecha = () => uni().entregas.filter((e) => !e.hecha && !e.fecha);
 
   function refrescar() {
     pintar();
@@ -36,6 +38,7 @@ Mi.universidad = (() => {
 
   /* ---------- Entregas ---------- */
   function textoPlazo(e) {
+    if (!e.fecha) return 'Sin fecha';
     const n = diasPara(e);
     const cuando = `${diaLargo.format(aFecha(e.fecha)).replace(',', '')}${e.hora ? `, ${e.hora}` : ''}`;
     if (e.hecha) return cuando;
@@ -56,23 +59,23 @@ Mi.universidad = (() => {
 
   function filaEntrega(e) {
     const materia = materiaDe(e.materia);
-    const n = diasPara(e);
+    const n = e.fecha ? diasPara(e) : 0;
+    const tarde = Boolean(e.fecha) && vencida(e);
     const caja = crear('input', { type: 'checkbox', 'aria-label': `${e.titulo}: hecha` });
     caja.checked = e.hecha;
     caja.addEventListener('change', () => marcar(e.id, caja.checked));
     const cuenta = crear('div', { class: 'plazo' });
-    if (!e.hecha) {
+    if (!e.hecha && e.fecha) {
       const numero = crear('div', { class: 'plazo-numero' });
-      const pasado = vencida(e);
       led.pintar(numero, String(Math.min(999, Math.abs(n))), `${Math.abs(n)}`);
-      cuenta.append(numero, crear('span', {}, n === 0 ? 'hoy' : `${Math.abs(n) === 1 ? 'día' : 'días'}${pasado ? ' tarde' : ''}`));
+      cuenta.append(numero, crear('span', {}, n === 0 ? 'hoy' : `${Math.abs(n) === 1 ? 'día' : 'días'}${tarde ? ' tarde' : ''}`));
     }
     const ver = crear('button', { type: 'button', class: 'entrega-ver' },
       crear('strong', {}, e.titulo),
       crear('span', { class: 'nota' }, [TIPOS[e.tipo], materia?.nombre].filter(Boolean).join(' · ')),
-      crear('span', { class: 'nota' }, textoPlazo(e)));
+      crear('span', { class: 'nota' }, [textoPlazo(e), e.peso && `Vale ${numero(e.peso)} %`, e.nota !== null && `Nota: ${numero(e.nota)}`].filter(Boolean).join(' · ')));
     ver.addEventListener('click', () => abrirEntrega(e));
-    const li = crear('li', { class: `entrega ${vencida(e) ? 'vencida' : ''} ${e.hecha ? 'lista' : ''}`, 'data-color': materia?.color || '' }, cuenta, ver);
+    const li = crear('li', { class: `entrega ${tarde ? 'vencida' : ''} ${e.hecha ? 'lista' : ''}`, 'data-color': materia?.color || '' }, cuenta, ver);
     if (e.enlace && !e.hecha) li.append(enlace(e.enlace, 'Abrir ↗', 'enlace', `Abrir ${e.titulo} en el campus`));
     li.append(crear('label', { class: 'marca-item' }, caja));
     return li;
@@ -85,10 +88,11 @@ Mi.universidad = (() => {
       ['Se pasó la fecha', lista.filter(vencida)],
       ['Próximos 7 días', lista.filter((e) => !vencida(e) && diasPara(e) <= 7)],
       ['Más adelante', lista.filter((e) => diasPara(e) > 7)],
+      ['Sin fecha', sinFecha()],
     ].filter(([, l]) => l.length);
     $('#entregas').replaceChildren(...grupos.map(([titulo, l]) =>
       crear('section', {}, crear('h3', {}, titulo), crear('ul', { class: 'entregas' }, ...l.map(filaEntrega)))));
-    $('#entregas-vacio').hidden = lista.length > 0;
+    $('#entregas-vacio').hidden = grupos.length > 0;
     $('#entregas-vacio').textContent = hechas.length ? 'No tienes nada pendiente. ¡Bien!' : 'Agrega una tarea, un foro o un examen y verás cuántos días faltan.';
     $('#caja-hechas').hidden = !hechas.length;
     $('#titulo-hechas').textContent = `Hechas (${hechas.length})`;
@@ -106,15 +110,18 @@ Mi.universidad = (() => {
     const editar = crear('button', { type: 'button', class: 'enlace', 'aria-label': `Editar ${m.nombre}` }, 'Editar');
     editar.addEventListener('click', () => abrirMateria(m));
     const acciones = crear('div', { class: 'acciones' });
+    const notas = crear('button', { type: 'button', class: 'boton boton-suave', 'aria-label': `Calificaciones de ${m.nombre}` }, 'Calificaciones');
+    notas.addEventListener('click', () => Mi.calificaciones.abrir(m));
     if (m.enlace) acciones.append(enlace(m.enlace, 'Ir al curso ↗', 'boton boton-fuerte', `Ir al curso ${m.nombre}`));
     if (m.vivo) acciones.append(enlace(m.vivo, 'Clase en vivo ↗', 'boton boton-suave', `Entrar a la clase en vivo de ${m.nombre}`));
+    acciones.append(notas);
     const tarjeta = crear('article', { class: 'tarjeta vidrio materia', 'data-color': m.color },
       crear('div', { class: 'fila-titulo' }, crear('h3', {}, m.nombre), editar));
     if (m.profesor) tarjeta.append(crear('p', { class: 'nota' }, m.profesor));
     tarjeta.append(crear('p', { class: 'nota' }, textoClases(m)),
       crear('p', { class: 'materia-pendiente' }, suyas.length
         ? `${suyas.length} ${suyas.length === 1 ? 'pendiente' : 'pendientes'}. Lo primero: ${suyas[0].titulo}` : 'Nada pendiente'));
-    if (acciones.children.length) tarjeta.append(acciones);
+    tarjeta.append(...Mi.calificaciones.bloque(m), acciones);
     return tarjeta;
   }
   function pintarMaterias() {
@@ -179,6 +186,7 @@ Mi.universidad = (() => {
     $('#materia-profesor').value = m?.profesor || '';
     $('#materia-enlace').value = m?.enlace || '';
     $('#materia-vivo').value = m?.vivo || '';
+    $('#materia-modulos').value = m?.modulos || '';
     $('#materia-inicio').value = m?.inicio || '';
     $('#materia-fin').value = m?.fin || '';
     // A una materia nueva le toca el color menos usado.
@@ -203,6 +211,9 @@ Mi.universidad = (() => {
     if (url === null) return;
     const vivo = leerEnlace($('#materia-vivo'));
     if (vivo === null) return;
+    const escritos = Mi.calificaciones.leerNumero($('#materia-modulos'));
+    const modulos = escritos === '' ? 0 : escritos;
+    if (!Number.isInteger(modulos) || modulos > datos.TOPE_MODULOS) { reclamar($('#materia-modulos'), `Escribe un número de 1 a ${datos.TOPE_MODULOS}.`); return; }
     const clases = [];
     for (const li of $('#clases').children) {
       const [dia, desde, hasta] = li.querySelectorAll('.campo');
@@ -218,9 +229,10 @@ Mi.universidad = (() => {
       const { materias } = e.universidad;
       const nueva = {
         id: materiaAbierta || datos.nuevoId(), nombre, profesor: $('#materia-profesor').value.trim(), enlace: url, vivo, clases, inicio, fin,
-        color: $('[name="color-materia"]:checked').value,
+        color: $('[name="color-materia"]:checked').value, modulos, vistos: 0,
       };
       const i = materias.findIndex((m) => m.id === materiaAbierta);
+      if (i >= 0) nueva.vistos = Math.min(modulos, materias[i].vistos);
       if (i >= 0) materias[i] = nueva;
       else materias.push(nueva);
     });
@@ -260,6 +272,8 @@ Mi.universidad = (() => {
     $('#entrega-fecha').value = e?.fecha || '';
     $('#entrega-hora').value = e ? e.hora : '23:59'; // el cierre más común en un campus virtual
     $('#entrega-enlace').value = e?.enlace || '';
+    $('#entrega-peso').value = e?.peso ? numero(e.peso) : '';
+    $('#entrega-nota').value = e && e.nota !== null ? numero(e.nota) : '';
     $('#entrega-eliminar').hidden = !e;
     vEntrega.showModal();
     vEntrega.scrollTop = 0;
@@ -279,7 +293,16 @@ Mi.universidad = (() => {
     const titulo = $('#entrega-titulo').value.trim();
     const fecha = $('#entrega-fecha').value;
     if (!titulo) { reclamar($('#entrega-titulo'), 'Escribe qué tienes que entregar.'); return; }
-    if (!fecha) { reclamar($('#entrega-fecha'), 'Elige la fecha.'); return; }
+    const anterior = uni().entregas.find((x) => x.id === entregaAbierta);
+    if (!fecha && (!anterior || anterior.fecha)) { reclamar($('#entrega-fecha'), 'Elige la fecha.'); return; }
+    const { escala } = uni();
+    const peso = Mi.calificaciones.leerNumero($('#entrega-peso'));
+    if (peso !== '' && !(peso <= 100)) { reclamar($('#entrega-peso'), 'Escribe un número de 0 a 100.'); return; }
+    const nota = Mi.calificaciones.leerNumero($('#entrega-nota'));
+    if (nota !== '' && !(nota >= escala.minima && nota <= escala.maxima)) {
+      reclamar($('#entrega-nota'), `Tu escala va de ${numero(escala.minima)} a ${numero(escala.maxima)}. Puedes cambiarla en Calificaciones, dentro de tu materia.`);
+      return;
+    }
     const url = leerEnlace($('#entrega-enlace'));
     if (url === null) return;
     cambiar((e) => {
@@ -287,7 +310,9 @@ Mi.universidad = (() => {
       const i = entregas.findIndex((x) => x.id === entregaAbierta);
       const nueva = {
         id: entregaAbierta || datos.nuevoId(), titulo, materia: $('#entrega-materia').value, tipo: $('#entrega-tipo').value,
-        fecha, hora: $('#entrega-hora').value, enlace: url, hecha: i >= 0 && entregas[i].hecha,
+        fecha, hora: $('#entrega-hora').value, enlace: url,
+        // Si le pones nota, ya está hecha.
+        hecha: Boolean(anterior?.hecha) || (nota !== '' && (anterior?.nota ?? null) === null), peso: peso || null, nota: nota === '' ? null : nota,
       };
       if (i >= 0) entregas[i] = nueva;
       else entregas.push(nueva);

@@ -14,19 +14,41 @@
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-  <div class="fondo" aria-hidden="true"></div>
+  <div class="fondo" aria-hidden="true"><i></i><i></i><i></i><div class="halo" id="halo"></div></div>
 
   <div class="app">
     <nav class="menu vidrio" aria-label="Menú principal">
-      <p class="marca">Mi 2027</p>
+      <p class="marca"><span class="solo-lector">Mi 2027</span><span aria-hidden="true">Mi</span><span id="marca-led" aria-hidden="true"></span></p>
       <ul>
-        <li><a href="#hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Hoy</span></a></li>
-        <li><a href="#semana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="largo">Mi semana</span><span class="corto">Semana</span></a></li>
-        <li><a href="#universidad" aria-label="Universidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15"/></svg><span class="largo">Universidad</span><span class="corto">Uni</span></a></li>
-        <li><a href="#habitos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span>Hábitos</span></a></li>
-        <li><a href="#notas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8 13h7M8 17h5"/></svg><span>Notas</span></a></li>
-        <li><a href="#metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Metas</span></a></li>
-        <li><a href="#perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span>Perfil</span></a></li>
+        <li class="gota" id="gota" aria-hidden="true" hidden></li>
+        <li><a href="#hoy" data-nombre="Hoy" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path class="m-rayos" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span>
+          <span class="menu-texto"><span class="largo">Hoy</span><span class="corto">Hoy</span><span class="menu-dato"></span></span><span class="menu-barra" aria-hidden="true"></span>
+        </a></li>
+        <li><a href="#semana" data-nombre="Mi semana" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18"/><path class="m-aros" d="M8 3v4M16 3v4"/><path class="m-dias" d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01" stroke-width="2.6"/></svg></span>
+          <span class="menu-texto"><span class="largo">Mi semana</span><span class="corto">Semana</span><span class="menu-dato"></span></span>
+        </a></li>
+        <li><a href="#universidad" data-nombre="Universidad" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path class="m-gorro" d="M2 9.5L12 5l10 4.5L12 14zM22 9.5V15"/></svg><span class="menu-aviso" hidden></span></span>
+          <span class="menu-texto"><span class="largo">Universidad</span><span class="corto">Uni</span><span class="menu-dato"></span></span>
+        </a></li>
+        <li><a href="#habitos" data-nombre="Hábitos" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="m-trazo" pathLength="1" d="M8 12.5l2.7 2.7L16 9.5"/></svg></span>
+          <span class="menu-texto"><span class="largo">Hábitos</span><span class="corto">Hábitos</span><span class="menu-dato"></span></span><span class="menu-barra" aria-hidden="true"></span>
+        </a></li>
+        <li><a href="#notas" data-nombre="Notas" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5"/><path class="m-trazo" pathLength="1" d="M8 13h7"/><path class="m-trazo m-segundo" pathLength="1" d="M8 17h5"/></svg></span>
+          <span class="menu-texto"><span class="largo">Notas</span><span class="corto">Notas</span><span class="menu-dato"></span></span>
+        </a></li>
+        <li><a href="#metas" data-nombre="Metas" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="m-onda m-segundo" cx="12" cy="12" r="9"/><circle class="m-onda" cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+          <span class="menu-texto"><span class="largo">Metas</span><span class="corto">Metas</span><span class="menu-dato"></span></span><span class="menu-barra" aria-hidden="true"></span>
+        </a></li>
+        <li><a href="#perfil" data-nombre="Perfil" draggable="false">
+          <span class="menu-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="m-cabeza" cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><span class="menu-inicial" id="menu-inicial" aria-hidden="true"></span></span>
+          <span class="menu-texto"><span class="largo">Perfil</span><span class="corto">Perfil</span><span class="menu-dato"></span></span>
+        </a></li>
       </ul>
       <button type="button" class="boton boton-suave solo-ancho" data-accion="pantalla">
         <span data-texto-pantalla>Pantalla completa</span>
@@ -419,6 +441,11 @@
               <button type="button" class="boton boton-fuerte" id="instalar" hidden>Instalar app</button>
             </div>
           </article>
+          <article class="tarjeta vidrio">
+            <h3>Animaciones</h3>
+            <label class="fila-interruptor"><span>Movimiento, luces y celebraciones</span><input type="checkbox" role="switch" class="interruptor" id="animaciones"></label>
+            <p class="nota">Apágalas si te distraen o si el equipo va lento.</p>
+          </article>
           <article class="tarjeta vidrio" data-bloque-pantalla>
             <h3>Pantalla</h3>
             <p class="nota">Usa toda la pantalla, sin las barras del navegador.</p>
@@ -473,6 +500,8 @@
       <label class="otro-campo" for="materia-profesor">Docente o tutor (opcional)</label>
       <input class="campo" id="materia-profesor" type="text" maxlength="80" autocomplete="off">
       <div class="colores otro-campo" role="radiogroup" aria-label="Color de la materia"><label><input type="radio" name="color-materia" value="violeta"><span data-color="violeta"></span><span class="solo-lector">Violeta</span></label><label><input type="radio" name="color-materia" value="azul"><span data-color="azul"></span><span class="solo-lector">Azul</span></label><label><input type="radio" name="color-materia" value="rosa"><span data-color="rosa"></span><span class="solo-lector">Rosa</span></label><label><input type="radio" name="color-materia" value="verde"><span data-color="verde"></span><span class="solo-lector">Verde</span></label><label><input type="radio" name="color-materia" value="ambar"><span data-color="ambar"></span><span class="solo-lector">Ámbar</span></label><label><input type="radio" name="color-materia" value="turquesa"><span data-color="turquesa"></span><span class="solo-lector">Turquesa</span></label></div>
+      <label class="otro-campo" for="materia-modulos">¿Cuántos módulos o semanas tiene? (opcional)</label>
+      <input class="campo" id="materia-modulos" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
       <h3 class="otro-campo">Clases en vivo</h3>
       <p>Si el curso es a tu ritmo, déjalo vacío.</p>
       <ul class="clases" id="clases"></ul>
@@ -503,6 +532,8 @@
         <div><label for="entrega-tipo">Tipo</label><select class="campo" id="entrega-tipo"></select></div>
         <div><label for="entrega-fecha">Fecha</label><input class="campo" id="entrega-fecha" type="date"></div>
         <div><label for="entrega-hora">Hora de cierre</label><input class="campo" id="entrega-hora" type="time"></div>
+        <div><label for="entrega-peso">Vale % (opcional)</label><input class="campo" id="entrega-peso" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
+        <div><label for="entrega-nota">Nota (opcional)</label><input class="campo" id="entrega-nota" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
       </div>
       <label class="otro-campo" for="entrega-enlace">Enlace de la actividad (opcional)</label>
       <input class="campo" id="entrega-enlace" type="url" inputmode="url" maxlength="1000" placeholder="https://…" autocomplete="off">
@@ -510,6 +541,30 @@
         <button class="boton boton-fuerte" value="guardar">Guardar</button>
         <button class="boton boton-suave" value="cancelar">Cancelar</button>
         <button class="boton boton-suave" value="eliminar" id="entrega-eliminar">Eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-notas" aria-labelledby="t-notas-materia">
+    <form method="dialog" novalidate>
+      <h2 id="t-notas-materia" tabindex="-1">Calificaciones</h2>
+      <div class="resumen-notas" id="previa-notas" role="status"></div>
+      <details id="caja-escala">
+        <summary id="titulo-escala">Escala</summary>
+        <p>Cómo califica tu universidad. Vale para todas tus materias.</p>
+        <div class="tres">
+          <div><label for="escala-minima">Mínima</label><input class="campo" id="escala-minima" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
+          <div><label for="escala-maxima">Máxima</label><input class="campo" id="escala-maxima" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
+          <div><label for="escala-paso">Se pasa con</label><input class="campo" id="escala-paso" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
+        </div>
+      </details>
+      <div class="notas-cabeza" id="notas-cabeza" aria-hidden="true"><span>Evaluación</span><span>Vale %</span><span>Nota</span></div>
+      <ul class="filas-notas" id="filas-notas"></ul>
+      <button type="button" class="enlace" id="nota-agregar">Agregar evaluación</button>
+      <p id="suma-notas"></p>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
       </div>
     </form>
   </dialog>
@@ -602,12 +657,14 @@
   <script src="js/datos.js"></script>
   <script src="js/led.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/animacion.js"></script>
   <script src="js/medallas.js"></script>
   <script src="js/habitos.js"></script>
   <script src="js/listas.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/semana.js"></script>
   <script src="js/universidad.js"></script>
+  <script src="js/calificaciones.js"></script>
   <script src="js/calendario.js"></script>
   <script src="js/tudia.js"></script>
   <script src="js/tarjetas.js"></script>
@@ -618,6 +675,7 @@
   <script src="js/actividad.js"></script>
   <script src="js/foco.js"></script>
   <script src="js/hoy.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/app.js"></script>
   <script src="js/instalar.js"></script>
 </body>

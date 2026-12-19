@@ -265,7 +265,7 @@ Mi.metas = (() => {
       cambiar(() => fn(actual));
       mostrar(actual);
       contar();
-      if (actual.avance === 100 && antes < 100) ui.avisar('¡Meta lograda!');
+      if (actual.avance === 100 && antes < 100) { ui.avisar('¡Meta lograda!'); Mi.animacion.fiesta(); }
     }
     // Con pasos se marcan casillas; sin pasos se mueve el avance a mano.
     const conPasos = meta.pasos.length > 0;

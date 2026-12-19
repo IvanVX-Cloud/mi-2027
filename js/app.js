@@ -8,19 +8,18 @@
   function navegar(mover = true) {
     const pedida = location.hash.slice(1).replace(/^yo$/, 'perfil'); // dirección antigua
     const actual = vistas.find((v) => v.dataset.vista === pedida) || vistas[0];
+    const sentido = Mi.menu.elegir(actual.dataset.vista); // mide el menú antes de cambiar la página
     for (const v of vistas) v.hidden = v !== actual;
-    for (const a of $$('.menu a')) {
-      if (a.hash === `#${actual.dataset.vista}`) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    }
     if (actual.dataset.vista !== 'hoy') datos.verDia(null); // al volver a Hoy se empieza en hoy
     Mi[actual.dataset.vista]?.pintar(); // las pantallas ocultas se dibujan al abrirlas
+    Mi.menu.actualizar();
     const titulo = actual.dataset.vista === 'hoy' ? 'Hoy' : actual.querySelector('h1').textContent;
     document.title = `${titulo} · Mi 2027`;
     if (mover) {
       scrollTo(0, 0);
       actual.querySelector('h1').focus({ preventScroll: true });
     }
+    Mi.animacion.entrar(actual, sentido);
   }
   window.addEventListener('hashchange', () => navegar());
 
@@ -48,6 +47,7 @@
   function latir() {
     pintarPortada();
     Mi.hoy.revisarDia();
+    Mi.menu.actualizar();
     setTimeout(latir, 60000 - (Date.now() % 60000) + 50);
   }
   let escondidaDesde = 0;
@@ -91,6 +91,7 @@
     Mi.notas.pintar();
     Mi.metas.pintar();
     Mi.universidad.pintar();
+    Mi.menu.actualizar();
   }
   // Si la app está abierta en dos pestañas, ambas muestran lo mismo.
   window.addEventListener('storage', () => { datos.recargar(); pintarTodo(); Mi.foco.recargar(); });

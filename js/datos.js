@@ -191,6 +191,17 @@ Mi.datos = (() => {
       return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
     } catch { return ''; }
   }
+  const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+  const TOPE_MODULOS = 99;
+  function limpiarModulos(m) {
+    const modulos = Number.isInteger(m.modulos) && enRango(m.modulos, 1, TOPE_MODULOS) ? m.modulos : 0;
+    return { modulos, vistos: Number.isInteger(m.vistos) && enRango(m.vistos, 0, modulos) ? m.vistos : 0 };
+  }
+  // Cómo califica la universidad. `revisada` indica que la persona ya la confirmó.
+  function limpiarEscala(e) {
+    const sirve = esObjeto(e) && enRango(e.minima, 0, 1000) && enRango(e.maxima, 0, 1000) && e.minima < e.maxima && e.paso > e.minima && enRango(e.paso, 0, e.maxima);
+    return sirve ? { minima: e.minima, maxima: e.maxima, paso: e.paso, revisada: e.revisada === true } : { minima: 0, maxima: 100, paso: 70, revisada: false };
+  }
   function limpiarUniversidad(origen) {
     const x = esObjeto(origen) ? origen : {};
     const texto = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -206,14 +217,15 @@ Mi.datos = (() => {
       color: COLORES_MATERIA.includes(m.color) ? m.color : COLORES_MATERIA[0],
       clases: (Array.isArray(m.clases) ? m.clases : []).filter((k) => esObjeto(k) && Number.isInteger(k.dia) && k.dia >= 1 && k.dia <= 7 && esHora(k.desde))
         .slice(0, TOPE_CLASES).map((k) => ({ dia: k.dia, desde: k.desde, hasta: esHora(k.hasta) && k.hasta > k.desde ? k.hasta : '' })),
-      inicio: esFecha(m.inicio) ? m.inicio : '', fin: esFecha(m.fin) ? m.fin : '',
+      inicio: esFecha(m.inicio) ? m.inicio : '', fin: esFecha(m.fin) ? m.fin : '', ...limpiarModulos(m),
     }));
-    const entregas = (Array.isArray(x.entregas) ? x.entregas : []).filter((e) => esObjeto(e) && texto(e.titulo, 120) && esFecha(e.fecha)).slice(0, TOPE_ENTREGAS).map((e) => ({
+    const entregas = (Array.isArray(x.entregas) ? x.entregas : []).filter((e) => esObjeto(e) && texto(e.titulo, 120) && (esFecha(e.fecha) || e.fecha === '')).slice(0, TOPE_ENTREGAS).map((e) => ({
       id: idLibre(e), titulo: texto(e.titulo, 120), materia: materias.some((m) => m.id === e.materia) ? e.materia : '',
       tipo: TIPOS_ENTREGA.some(([t]) => t === e.tipo) ? e.tipo : 'otro', fecha: e.fecha, hora: esHora(e.hora) ? e.hora : '',
       enlace: limpiarEnlace(e.enlace), hecha: e.hecha === true,
+      peso: enRango(e.peso, 0, 100) && e.peso > 0 ? e.peso : null, nota: enRango(e.nota, 0, 1000) ? e.nota : null,
     }));
-    return { campus: limpiarEnlace(x.campus), materias, entregas };
+    return { campus: limpiarEnlace(x.campus), escala: limpiarEscala(x.escala), materias, entregas };
   }
 
   // Tarjetas de Hoy, en su orden original.
@@ -327,6 +339,7 @@ Mi.datos = (() => {
     TOPE_MATERIAS,
     TOPE_ENTREGAS,
     TOPE_CLASES,
+    TOPE_MODULOS,
     limpiarEnlace,
     recargar() { estado = leer(); },
 
