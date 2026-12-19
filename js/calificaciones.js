@@ -21,7 +21,11 @@ Mi.calificaciones = (() => {
   }
 
   /* ---------- Cálculo ---------- */
-  function calcular(evaluaciones, { minima, maxima, paso }) {
+  // Si la universidad redondea a medios, un 6,75 ya cuenta como 7.
+  const desde = ({ paso, redondeo }) => paso - (redondeo || 0) / 2;
+  function calcular(evaluaciones, escala) {
+    const { minima, maxima } = escala;
+    const paso = desde(escala);
     const conNota = evaluaciones.filter((e) => e.nota !== null);
     const suma = evaluaciones.reduce((s, e) => s + (e.peso || 0), 0);
     if (suma > 100 + MINIMO) return { tipo: 'pasado', suma };
@@ -45,19 +49,19 @@ Mi.calificaciones = (() => {
   const evaluacionesDe = (id) => uni().entregas.filter((e) => e.materia === id);
 
   function explicar(r, escala) {
-    const { paso } = escala;
+    const paso = `${texto(escala.paso)}${escala.redondeo ? ` (desde ${texto(desde(escala))} redondea)` : ''}`;
     const avisoPeso = r.sinPeso ? ` ${r.sinPeso === 1 ? 'Una nota sin porcentaje no cuenta.' : `${r.sinPeso} notas sin porcentaje no cuentan.`}` : '';
     const falta = r.calificado ? `el ${texto(100 - r.calificado)} % que falta` : '';
     return {
       vacio: 'Aún no tiene notas.',
       pasado: `Los porcentajes suman ${texto(r.suma)} %. Revísalos: no deben pasar de 100.`,
-      'sin-notas': `Todavía no hay notas con porcentaje. Se pasa con ${texto(paso)}.`,
+      'sin-notas': `Todavía no hay notas con porcentaje. Se pasa con ${paso}.`,
       simple: 'Es un promedio simple. Pon cuánto vale cada nota para saber cuánto necesitas.',
-      aprobada: `¡Aprobada! Se pasaba con ${texto(paso)}.`,
-      reprobada: `No alcanzó: se pasaba con ${texto(paso)}.`,
+      aprobada: `¡Aprobada! Se pasaba con ${paso}.`,
+      reprobada: `No alcanzó: se pasaba con ${paso}.`,
       segura: 'Ya tienes puntos suficientes para pasar.',
-      'no-alcanza': `Con ${falta} llegarías como máximo a ${abajo(r.tope || 0, escala)}, y se pasa con ${texto(paso)}. Pregunta si hay recuperación.`,
-      necesita: `Necesitas ${arriba(r.necesita || 0, escala)} en promedio en ${falta} para pasar con ${texto(paso)}.`,
+      'no-alcanza': `Con ${falta} llegarías como máximo a ${abajo(r.tope || 0, escala)}, y se pasa con ${paso}. Pregunta si hay recuperación.`,
+      necesita: `Necesitas ${arriba(r.necesita || 0, escala)} en promedio en ${falta} para pasar con ${paso}.`,
     }[r.tipo] + avisoPeso;
   }
 
@@ -144,7 +148,7 @@ Mi.calificaciones = (() => {
   const camposDe = (li) => ['titulo', 'peso', 'nota'].map((c) => li.querySelector(`.n-${c}`));
 
   const CAMPOS_ESCALA = ['minima', 'maxima', 'paso'];
-  const leerEscala = () => Object.fromEntries(CAMPOS_ESCALA.map((c) => [c, leerNumero($(`#escala-${c}`))]));
+  const leerEscala = () => ({ ...Object.fromEntries(CAMPOS_ESCALA.map((c) => [c, leerNumero($(`#escala-${c}`))])), redondeo: $('#escala-redondeo').checked ? 0.5 : 0 });
   const escalaSirve = (e) => CAMPOS_ESCALA.every((c) => Number.isFinite(e[c])) && e.minima < e.maxima && e.paso > e.minima && e.paso <= e.maxima && e.maxima <= 1000;
 
   // Recalcula mientras escribes, con lo que ya se entiende.
@@ -167,6 +171,7 @@ Mi.calificaciones = (() => {
     const { escala } = uni();
     $('#t-notas-materia').textContent = `Calificaciones de ${m.nombre}`;
     for (const c of CAMPOS_ESCALA) $(`#escala-${c}`).value = texto(escala[c]);
+    $('#escala-redondeo').checked = escala.redondeo === 0.5;
     $('#caja-escala').open = !escala.revisada;
     const lista = evaluacionesDe(m.id).sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9'));
     filas.replaceChildren(...(lista.length ? lista : [undefined]).map((e) => fila(e)));
@@ -233,5 +238,13 @@ Mi.calificaciones = (() => {
     Mi.hoy.pintar();
   });
 
-  return { calcular, bloque, abrir, leerNumero, texto };
+  // Nota final de una materia ya calificada por completo, con el redondeo de la universidad; si no, null.
+  function final(id) {
+    const { escala } = uni();
+    const r = calcular(evaluacionesDe(id), escala);
+    if (!['aprobada', 'reprobada'].includes(r.tipo)) return null;
+    return escala.redondeo ? Math.round(r.promedio / escala.redondeo + 1e-9) * escala.redondeo : Math.round(r.promedio * 100) / 100;
+  }
+
+  return { calcular, bloque, abrir, leerNumero, texto, final };
 })();

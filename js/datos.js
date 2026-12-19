@@ -214,10 +214,37 @@ Mi.datos = (() => {
   // Cómo califica la universidad. `revisada` indica que la persona ya la confirmó.
   function limpiarEscala(e) {
     const sirve = esObjeto(e) && enRango(e.minima, 0, 1000) && enRango(e.maxima, 0, 1000) && e.minima < e.maxima && e.paso > e.minima && enRango(e.paso, 0, e.maxima);
-    return sirve ? { minima: e.minima, maxima: e.maxima, paso: e.paso, revisada: e.revisada === true } : { minima: 0, maxima: 100, paso: 70, revisada: false };
+    return sirve ? { minima: e.minima, maxima: e.maxima, paso: e.paso, redondeo: e.redondeo === 0.5 ? 0.5 : 0, revisada: e.revisada === true }
+      : { minima: 0, maxima: 100, paso: 70, redondeo: 0, revisada: false };
+  }
+  const limpiarClases = (clases) => (Array.isArray(clases) ? clases : []).filter((k) => esObjeto(k) && Number.isInteger(k.dia) && k.dia >= 1 && k.dia <= 7 && esHora(k.desde))
+    .slice(0, TOPE_CLASES).map((k) => ({ dia: k.dia, desde: k.desde, hasta: esHora(k.hasta) && k.hasta > k.desde ? k.hasta : '' }));
+  // Plan de estudios, o null si no se ha cargado ninguno.
+  const TOPE_CURSOS = 150;
+  function limpiarCarrera(x) {
+    if (!esObjeto(x) || !Array.isArray(x.cursos)) return null;
+    const texto = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const usados = new Set();
+    const cursos = x.cursos.filter((c) => esObjeto(c) && texto(c.nombre, 100)).slice(0, TOPE_CURSOS).map((c) => {
+      let id = conId(c);
+      if (usados.has(id)) id = nuevoId();
+      usados.add(id);
+      const aprobado = c.aprobado === true;
+      return {
+        id, nombre: texto(c.nombre, 100), codigo: texto(c.codigo, 12), creditos: enRango(c.creditos, 0, 30) ? c.creditos : 0, bloque: texto(c.bloque, 20),
+        requisitos: Array.isArray(c.requisitos) ? c.requisitos : [], aprobado, nota: aprobado && enRango(c.nota, 0, 1000) ? c.nota : null,
+        elegido: !aprobado && c.elegido === true, clases: limpiarClases(c.clases),
+      };
+    });
+    for (const c of cursos) c.requisitos = [...new Set(c.requisitos)].filter((r) => r !== c.id && usados.has(r));
+    const matriculas = (Array.isArray(x.matriculas) ? x.matriculas : []).filter((m) => esObjeto(m) && esFecha(m.inicio) && esFecha(m.fin) && m.fin >= m.inicio).slice(0, 12)
+      .map((m) => ({ nombre: texto(m.nombre, 60) || 'próximo periodo', inicio: m.inicio, fin: m.fin, dia: esFecha(m.dia) && m.dia >= m.inicio && m.dia <= m.fin ? m.dia : '', detalle: texto(m.detalle, 300) }));
+    const monto = (v) => (enRango(v, 0, 1e8) ? v : 0);
+    return { nombre: texto(x.nombre, 80), periodo: ['cuatrimestre', 'semestre', 'trimestre'].includes(x.periodo) ? x.periodo : 'cuatrimestre', costo: monto(x.costo), otros: monto(x.otros), cursos, matriculas };
   }
   function limpiarUniversidad(origen) {
     const x = esObjeto(origen) ? origen : {};
+    const carrera = limpiarCarrera(x.carrera);
     const texto = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
     const usados = new Set();
     const idLibre = (y) => {
@@ -229,8 +256,7 @@ Mi.datos = (() => {
     const materias = (Array.isArray(x.materias) ? x.materias : []).filter((m) => esObjeto(m) && texto(m.nombre, 80)).slice(0, TOPE_MATERIAS).map((m) => ({
       id: idLibre(m), nombre: texto(m.nombre, 80), profesor: texto(m.profesor, 80), enlace: limpiarEnlace(m.enlace), vivo: limpiarEnlace(m.vivo),
       color: COLORES_MATERIA.includes(m.color) ? m.color : COLORES_MATERIA[0],
-      clases: (Array.isArray(m.clases) ? m.clases : []).filter((k) => esObjeto(k) && Number.isInteger(k.dia) && k.dia >= 1 && k.dia <= 7 && esHora(k.desde))
-        .slice(0, TOPE_CLASES).map((k) => ({ dia: k.dia, desde: k.desde, hasta: esHora(k.hasta) && k.hasta > k.desde ? k.hasta : '' })),
+      clases: limpiarClases(m.clases), curso: carrera?.cursos.some((k) => k.id === m.curso) ? m.curso : '',
       inicio: esFecha(m.inicio) ? m.inicio : '', fin: esFecha(m.fin) ? m.fin : '', ...limpiarModulos(m),
     }));
     const entregas = (Array.isArray(x.entregas) ? x.entregas : []).filter((e) => esObjeto(e) && texto(e.titulo, 120) && (esFecha(e.fecha) || e.fecha === '')).slice(0, TOPE_ENTREGAS).map((e) => ({
@@ -245,7 +271,7 @@ Mi.datos = (() => {
         id: idLibre(t), materia: t.materia, frente: texto(t.frente, 300), dorso: texto(t.dorso, 600),
         caja: Number.isInteger(t.caja) && enRango(t.caja, 0, 5) ? t.caja : 0, toca: esFecha(t.toca) ? t.toca : '2000-01-01',
       }));
-    return { campus: limpiarEnlace(x.campus), escala: limpiarEscala(x.escala), materias, entregas, tarjetas };
+    return { campus: limpiarEnlace(x.campus), escala: limpiarEscala(x.escala), materias, entregas, tarjetas, carrera };
   }
 
   // Tarjetas de Hoy, en su orden original.
@@ -363,6 +389,7 @@ Mi.datos = (() => {
     TOPE_MODULOS,
     TOPE_TEMAS,
     TOPE_TARJETAS,
+    TOPE_CURSOS,
     COLORES_NOTA,
     limpiarEnlace,
     recargar() { estado = leer(); },

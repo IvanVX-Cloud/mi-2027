@@ -190,6 +190,17 @@ Mi.universidad = (() => {
     quitar.addEventListener('click', () => { li.remove(); contarClases(); $('#clase-nueva').focus(); });
     return li;
   }
+  // Lee las filas de horario. Devuelve null, y señala el campo, si algo no sirve.
+  function leerClases(caja) {
+    const clases = [];
+    for (const li of caja.children) {
+      const [dia, desde, hasta] = li.querySelectorAll('.campo');
+      if (!desde.value) { reclamar(desde, 'Pon la hora en que empieza.'); return null; }
+      if (hasta.value && hasta.value <= desde.value) { reclamar(hasta, 'Debe terminar después de empezar.'); return null; }
+      clases.push({ dia: Number(dia.value), desde: desde.value, hasta: hasta.value });
+    }
+    return clases.sort((a, b) => a.dia - b.dia || a.desde.localeCompare(b.desde));
+  }
   function contarClases() {
     const n = $('#clases').children.length;
     $('#caja-periodo').hidden = n === 0;
@@ -236,14 +247,8 @@ Mi.universidad = (() => {
     const escritos = Mi.calificaciones.leerNumero($('#materia-modulos'));
     const modulos = escritos === '' ? 0 : escritos;
     if (!Number.isInteger(modulos) || modulos > datos.TOPE_MODULOS) { reclamar($('#materia-modulos'), `Escribe un número de 1 a ${datos.TOPE_MODULOS}.`); return; }
-    const clases = [];
-    for (const li of $('#clases').children) {
-      const [dia, desde, hasta] = li.querySelectorAll('.campo');
-      if (!desde.value) { reclamar(desde, 'Pon la hora en que empieza.'); return; }
-      if (hasta.value && hasta.value <= desde.value) { reclamar(hasta, 'Debe terminar después de empezar.'); return; }
-      clases.push({ dia: Number(dia.value), desde: desde.value, hasta: hasta.value });
-    }
-    clases.sort((a, b) => a.dia - b.dia || a.desde.localeCompare(b.desde));
+    const clases = leerClases($('#clases'));
+    if (!clases) return;
     const inicio = clases.length ? $('#materia-inicio').value : '';
     const fin = clases.length ? $('#materia-fin').value : '';
     if (inicio && fin && fin < inicio) { reclamar($('#materia-fin'), 'Debe ser después de la primera clase.'); return; }
@@ -252,6 +257,7 @@ Mi.universidad = (() => {
       const nueva = {
         id: materiaAbierta || datos.nuevoId(), nombre, profesor: $('#materia-profesor').value.trim(), enlace: url, vivo, clases, inicio, fin,
         color: $('[name="color-materia"]:checked').value, modulos, vistos: 0,
+        curso: materias.find((m) => m.id === materiaAbierta)?.curso || '',
       };
       const i = materias.findIndex((m) => m.id === materiaAbierta);
       if (i >= 0) nueva.vistos = Math.min(modulos, materias[i].vistos);
@@ -373,7 +379,7 @@ Mi.universidad = (() => {
       b.addEventListener('click', () => abrirEntrega(e));
       return { hora: e.hora, li: crear('li', {}, b) };
     });
-    return [...clases, ...entregas, ...Mi.plan.filasDe(clave), ...Mi.repaso.filasDe(clave)];
+    return [...clases, ...entregas, ...Mi.carrera.filasDe(clave), ...Mi.plan.filasDe(clave), ...Mi.repaso.filasDe(clave)];
   }
 
   // Tarjeta de Hoy: lo vencido y lo de las próximas dos semanas.
@@ -386,9 +392,16 @@ Mi.universidad = (() => {
 
   function pintar() {
     if ($('[data-vista="universidad"]').hidden) return;
+    Mi.carrera.pintar();
     pintarEntregas();
     Mi.repaso.pintar();
     pintarMaterias();
   }
-  return { pintar, pintarHoy, filasDe, hayUrgentes: () => urgentes().length > 0 };
+  function nuevaEntrega(titulo) {
+    if (uni().entregas.length >= datos.TOPE_ENTREGAS) { ui.avisar('Llegaste al máximo de entregas.'); return; }
+    abrirEntrega();
+    $('#entrega-titulo').value = titulo;
+    if (titulo) $('#entrega-fecha').focus();
+  }
+  return { nuevaEntrega, filaClase, leerClases, pintar, pintarHoy, filasDe, hayUrgentes: () => urgentes().length > 0 };
 })();

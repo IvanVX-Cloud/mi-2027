@@ -73,7 +73,7 @@ Mi.animacion = (() => {
     vibrar(12);
   }, true);
   const SE_MARCAN = '.cara, .ficha, .mes button, .semana button, .racha .boton';
-  const SUMAN = '#agua-vaso, #agua-botella, [data-paginas], #foco-mas, #pasos-500, #pasos-1000, .modulos button:last-of-type';
+  const SUMAN = '#rapido-abrir, #agua-vaso, #agua-botella, [data-paginas], #foco-mas, #pasos-500, #pasos-1000, .modulos button:last-of-type';
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest?.('button');
     if (!b || b.disabled) return;
@@ -106,7 +106,7 @@ Mi.animacion = (() => {
 
   /* ---------- Entrada de una pantalla ---------- */
   // Las cajas llegan una tras otra desde el lado del que vienes. Solo se mueve lo que está a la vista.
-  const GRUPOS = '.tablero, .agenda, .notas, .materias, .metas-diarias, .metas-ano, .ajustes, .columnas';
+  const GRUPOS = '.tablero, .agenda, .notas, .materias, .metas-diarias, .metas-ano, .ajustes, .bloques-carrera, .columnas';
   const SUAVE = 'cubic-bezier(.22, .8, .3, 1)';
   function aLaVista(e) {
     const r = e.getBoundingClientRect();

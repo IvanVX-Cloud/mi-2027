@@ -92,12 +92,14 @@ Mi.perfil = (() => {
   const tieneAlgo = (v) => (Array.isArray(v) ? v.length > 0
     : v !== null && typeof v === 'object' ? Object.values(v).some(Boolean) : Boolean(v));
 
+  const conDatos = (dia) => Object.values(dia).some(tieneAlgo);
+
   function pintar() {
     const { nombre } = datos.estado.perfil;
     if (document.activeElement !== $('#campo-nombre')) $('#campo-nombre').value = nombre;
     $('#inicial').textContent = [...nombre][0]?.toLocaleUpperCase('es') || '?';
 
-    const dias = Object.values(datos.estado.dias).filter((d) => Object.values(d).some(tieneAlgo)).length;
+    const dias = Object.values(datos.estado.dias).filter(conDatos).length;
     const { rachas, habitos } = datos.estado.listas;
     const mejor = Math.max(0, ...rachas.map((r) => datos.racha('rachas', r.id).record), ...habitos.map((h) => datos.racha('habitos', h.id).record));
     led.pintar($('#total-dias'), String(dias));
@@ -118,5 +120,5 @@ Mi.perfil = (() => {
   });
   $('#campo-nombre').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.target.blur(); });
 
-  return { pintar, ponerNombre };
+  return { pintar, ponerNombre, conDatos };
 })();

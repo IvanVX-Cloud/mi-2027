@@ -80,6 +80,8 @@ Mi.semana = (() => {
 
   function pintar() {
     if ($('[data-vista="semana"]').hidden) return;
+    Mi.ano.pintar();
+    if (Mi.ano.abierto) return;
     const dias = diasVisibles();
     pintarAgenda(dias);
     pintarResumen(dias);
@@ -169,16 +171,22 @@ Mi.semana = (() => {
       return;
     }
     // Si el evento es de otra semana, la agenda va hasta allá.
-    const lunes = (f) => { const x = datos.semanaDe(f)[0]; return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()); };
-    salto = Math.round((lunes(aFecha(fecha)) - lunes(datos.fechaDelDia())) / (7 * 86400000));
-    Mi.hoy.pintar();
-    if ($('[data-vista="semana"]').hidden && fecha !== datos.claveVista()) ui.avisar(`Evento guardado para el ${diaLargo.format(aFecha(fecha))}`);
+    irA(fecha);
+    const enPantalla = !$('[data-vista="semana"]').hidden || (!$('[data-vista="hoy"]').hidden && fecha === datos.claveVista());
+    if (!enPantalla) ui.avisar(`Evento guardado para el ${diaLargo.format(aFecha(fecha))}`);
   });
+
+  // Lleva la agenda a la semana de un día.
+  function irA(clave) {
+    const lunes = (f) => { const x = datos.semanaDe(f)[0]; return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()); };
+    salto = Math.round((lunes(aFecha(clave)) - lunes(datos.fechaDelDia())) / (7 * 86400000));
+    Mi.hoy.pintar();
+  }
 
   const mover = (n) => { salto = n; pintar(); };
   $('#semana-antes').addEventListener('click', () => mover(salto - 1));
   $('#semana-despues').addEventListener('click', () => mover(salto + 1));
   $('#semana-hoy').addEventListener('click', () => mover(0));
 
-  return { pintar, abrir, filasDe };
+  return { pintar, abrir, filasDe, irA };
 })();

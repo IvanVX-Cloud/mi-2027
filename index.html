@@ -50,6 +50,7 @@
           <span class="menu-texto"><span class="largo">Perfil</span><span class="corto">Perfil</span><span class="menu-dato"></span></span>
         </a></li>
       </ul>
+      <button type="button" class="boton-mas" id="rapido-abrir" aria-label="Anotar algo rápido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="solo-ancho">Anotar</span></button>
       <button type="button" class="boton boton-suave solo-ancho" data-accion="pantalla">
         <span data-texto-pantalla>Pantalla completa</span>
       </button>
@@ -289,16 +290,47 @@
       <section class="vista" data-vista="semana" aria-labelledby="t-semana" hidden>
         <div class="cabeza">
           <h1 id="t-semana" tabindex="-1">Mi semana</h1>
-          <div class="navegador">
+          <div class="segmentos" role="group" aria-label="Qué ver">
+            <button type="button" data-modo="semana" aria-pressed="true">Semana</button>
+            <button type="button" data-modo="ano" aria-pressed="false">Año</button>
+          </div>
+          <div class="navegador de-ano">
+            <button type="button" class="boton boton-suave redondo" id="ano-antes" aria-label="Año anterior">‹</button>
+            <strong class="ano-numero" id="ano-numero" role="status"></strong>
+            <button type="button" class="boton boton-suave redondo" id="ano-despues" aria-label="Año siguiente">›</button>
+          </div>
+          <div class="navegador de-semana">
             <button type="button" class="boton boton-suave" id="semana-hoy">Esta semana</button>
             <button type="button" class="boton boton-suave redondo" id="semana-antes" aria-label="Semana anterior">‹</button>
             <button type="button" class="boton boton-suave redondo" id="semana-despues" aria-label="Semana siguiente">›</button>
           </div>
-          <p class="nota-cabeza" id="semana-titulo" role="status"></p>
+          <p class="nota-cabeza de-semana" id="semana-titulo" role="status"></p>
         </div>
-        <ul class="agenda" id="agenda"></ul>
-        <button type="button" class="enlace a-calendario" data-accion="calendario">Pasar al calendario del celular</button>
-        <div class="tarjeta vidrio">
+        <ul class="agenda de-semana" id="agenda"></ul>
+        <button type="button" class="enlace a-calendario de-semana" data-accion="calendario">Pasar al calendario del celular</button>
+        <div class="tarjeta vidrio t-ano de-ano">
+          <div class="fila-titulo con-boton">
+            <h2>Tu año en luces</h2>
+            <label class="ano-ver"><span>Ver</span><select class="campo" id="ano-medida"></select></label>
+          </div>
+          <div class="ano-mapa" id="ano-mapa" tabindex="0" role="group"></div>
+          <div class="ano-pie">
+            <p class="ano-escala" id="ano-escala"><span>Menos</span><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i><i class="n5"></i><span>Más</span></p>
+            <p class="ano-escala"><i class="futuro con-algo"></i><span>Tienes algo ese día</span></p>
+          </div>
+          <p class="nota" id="ano-ayuda">Toca un punto para ver qué pasó ese día o qué te espera.</p>
+          <div class="ano-detalle" id="ano-detalle" hidden>
+            <div role="status"><strong id="ano-dia"></strong><p id="ano-texto"></p></div>
+            <button type="button" class="boton boton-fuerte" id="ano-abrir">Abrir este día</button>
+            <button type="button" class="boton boton-suave" id="ano-semana">Ver su semana</button>
+          </div>
+        </div>
+        <dl class="tarjeta vidrio cifras ano-cifras de-ano">
+          <div><dt>Días encendidos</dt><dd id="ano-encendidos"></dd></div>
+          <div id="ano-caja-completos"><dt>Al máximo</dt><dd id="ano-completos"></dd></div>
+          <div><dt>Más seguidos</dt><dd id="ano-seguidos"></dd></div>
+        </dl>
+        <div class="tarjeta vidrio de-semana">
           <h2>Resumen de hábitos</h2>
           <p class="nota">Cada luz es un día en que cumpliste tu meta. Para corregir un día, toca su número arriba.</p>
           <table class="resumen">
@@ -310,32 +342,71 @@
       <section class="vista" data-vista="universidad" aria-labelledby="t-universidad" hidden>
         <div class="cabeza">
           <h1 id="t-universidad" tabindex="-1">Universidad</h1>
+          <div class="segmentos" role="group" aria-label="Qué ver">
+            <button type="button" data-uni="cursos" aria-pressed="true">Cursos</button>
+            <button type="button" data-uni="carrera" aria-pressed="false">Carrera</button>
+          </div>
           <div class="navegador">
             <button type="button" class="boton boton-suave" data-accion="calendario">Pasar al calendario</button>
             <a class="boton boton-suave" id="abrir-campus" target="_blank" rel="noopener noreferrer" hidden>Ir al campus ↗</a>
           </div>
         </div>
-        <div class="tarjeta vidrio t-entregas">
+        <div class="tarjeta vidrio t-entregas de-cursos">
           <div class="fila-titulo con-boton"><h2>Entregas y exámenes</h2><button type="button" class="boton boton-fuerte" id="entrega-nueva">Agregar</button></div>
           <p class="nota" id="entregas-vacio"></p>
           <div id="entregas"></div>
           <details id="caja-hechas" hidden><summary id="titulo-hechas">Hechas</summary><ul class="entregas" id="entregas-hechas"></ul></details>
         </div>
-        <div class="tarjeta vidrio t-repaso" id="t-repaso" hidden>
+        <div class="tarjeta vidrio t-repaso de-cursos" id="t-repaso" hidden>
           <div id="repaso-numero"></div>
           <div><h2>Repaso</h2><p class="nota" id="repaso-texto"></p></div>
           <button type="button" class="boton boton-fuerte" id="repasar">Repasar</button>
         </div>
-        <div class="titulo-seccion con-boton">
+        <div class="titulo-seccion con-boton de-cursos">
           <h2>Mis materias</h2>
           <button type="button" class="boton boton-fuerte" id="materia-nueva">Nueva materia</button>
         </div>
-        <p class="vacio-grafico" id="materias-vacio">Agrega tus cursos con su enlace. Si alguno tiene clases en vivo, aparecerán en Hoy y en Mi semana.</p>
-        <div class="materias" id="materias"></div>
-        <form class="tarjeta vidrio forma-campus" id="forma-campus" novalidate>
+        <p class="vacio-grafico de-cursos" id="materias-vacio">Agrega tus cursos con su enlace. Si alguno tiene clases en vivo, aparecerán en Hoy y en Mi semana.</p>
+        <div class="materias de-cursos" id="materias"></div>
+        <form class="tarjeta vidrio forma-campus de-cursos" id="forma-campus" novalidate>
           <label for="campus"><strong>Enlace de tu campus virtual</strong><span class="nota">Para entrar con un toque desde aquí.</span></label>
           <div class="agregar"><input class="campo" id="campus" type="url" inputmode="url" maxlength="1000" placeholder="https://…" autocomplete="off"><button class="boton boton-suave">Guardar</button></div>
         </form>
+        <div class="tarjeta vidrio de-carrera" id="carrera-vacia">
+          <h2>Tu plan de estudios</h2>
+          <p>Carga todos los cursos de tu carrera para ver tu avance, qué puedes llevar y cuánto te falta.</p>
+          <div class="acciones">
+            <button type="button" class="boton boton-fuerte" id="cargar-uned">Cargar Informática (diplomado) de la UNED</button>
+            <button type="button" class="boton boton-suave" id="carrera-mano">Escribir otro plan</button>
+          </div>
+        </div>
+        <div class="tarjeta vidrio t-carrera de-carrera" id="t-carrera" hidden>
+          <div class="fila-titulo con-boton"><h2 id="carrera-nombre"></h2><button type="button" class="enlace" id="carrera-datos">Datos de la carrera</button></div>
+          <div class="carrera-avance"><div id="carrera-creditos"></div><div><p id="carrera-total"></p><p class="nota" id="carrera-cuenta"></p></div></div>
+          <div class="barra" id="carrera-barra" aria-hidden="true"><i></i></div>
+          <div class="ritmo" id="carrera-ritmo">
+            <p>Si llevas</p>
+            <button type="button" class="boton boton-suave redondo" id="ritmo-menos" aria-label="Un curso menos por periodo">−</button>
+            <strong id="ritmo-numero"></strong>
+            <button type="button" class="boton boton-suave redondo" id="ritmo-mas" aria-label="Un curso más por periodo">+</button>
+            <p>cursos cada vez</p>
+            <p class="estado" id="ritmo-texto" role="status"></p>
+          </div>
+        </div>
+        <div class="tarjeta vidrio t-matricula de-carrera" id="t-matricula" hidden>
+          <div class="matricula-cabeza"><div id="matricula-dias"></div><div><h2 id="matricula-titulo"></h2><p id="matricula-cuando"></p></div></div>
+          <p class="nota" id="matricula-detalle"></p>
+          <ul class="lista-tarjetas" id="matricula-cursos"></ul>
+          <p class="estado" id="matricula-total" role="status"></p>
+          <ul class="matricula-avisos" id="matricula-avisos"></ul>
+          <div class="acciones"><button type="button" class="boton boton-fuerte" id="matricula-hecha" hidden>Ya los matriculé</button></div>
+          <div id="caja-sugeridos"><h3 class="otro-campo">Te conviene llevar primero</h3><p class="nota">El número dice cuántos cursos dependen de cada uno.</p><div class="pastillas pastillas-filas" id="matricula-sugeridos"></div></div>
+        </div>
+        <div class="titulo-seccion con-boton de-carrera solo-con-plan">
+          <h2>Cursos de la carrera</h2>
+          <button type="button" class="boton boton-suave" id="curso-nuevo">Agregar curso</button>
+        </div>
+        <div class="bloques-carrera de-carrera" id="bloques-carrera" hidden></div>
       </section>
       <section class="vista" data-vista="habitos" aria-labelledby="t-habitos" hidden>
         <h1 id="t-habitos" tabindex="-1">Hábitos</h1>
@@ -465,6 +536,17 @@
     </main>
   </div>
 
+  <dialog id="rapido" aria-labelledby="t-rapido">
+    <form method="dialog" novalidate>
+      <h2 id="t-rapido" tabindex="-1">¿Qué quieres anotar?</h2>
+      <input class="campo" id="rapido-texto" type="text" maxlength="80" autocomplete="off" placeholder="Escribe y elige qué es" aria-label="Qué quieres anotar">
+      <div class="rapido-tipos" id="rapido-tipos"><button type="button" value="tarea" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg>Tarea</button><button type="button" value="evento" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Evento</button><button type="button" value="nota" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8 13h7M8 17h5"/></svg>Nota</button><button type="button" value="entrega" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15"/></svg>Entrega</button><button type="button" value="vaso" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.5 16h-9zM6.8 11c2-1.2 3.4 1.2 5.2 0s3.2 1.2 5.2 0"/></svg>Vaso de agua</button><button type="button" value="botella" class="rapido-tipo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5h4v3.5l2 3V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20V9l2-3zM8 13h8"/></svg>Botella 0,5 L</button></div>
+      <h3 class="otro-campo">¿Cómo te sientes hoy?</h3>
+      <div class="caras" id="rapido-caras" role="group" aria-label="Ánimo de hoy"></div>
+      <div class="acciones"><button class="boton boton-suave" value="cancelar">Cerrar</button></div>
+    </form>
+  </dialog>
+
   <dialog id="bienvenida" aria-labelledby="t-bienvenida">
     <form method="dialog">
       <h2 id="t-bienvenida">Te damos la bienvenida a Mi 2027</h2>
@@ -564,6 +646,7 @@
           <div><label for="escala-maxima">Máxima</label><input class="campo" id="escala-maxima" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
           <div><label for="escala-paso">Se pasa con</label><input class="campo" id="escala-paso" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
         </div>
+        <label class="marca-item"><input type="checkbox" id="escala-redondeo"><span>La nota final se redondea a medios (un 6,75 queda en 7)</span></label>
       </details>
       <div class="notas-cabeza" id="notas-cabeza" aria-hidden="true"><span>Evaluación</span><span>Vale %</span><span>Nota</span></div>
       <ul class="filas-notas" id="filas-notas"></ul>
@@ -572,6 +655,63 @@
       <div class="acciones">
         <button class="boton boton-fuerte" value="guardar">Guardar</button>
         <button class="boton boton-suave" value="cancelar">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-curso" aria-labelledby="t-curso">
+    <form method="dialog" novalidate>
+      <h2 id="t-curso" tabindex="-1">Curso</h2>
+      <p id="curso-resumen"></p>
+      <div id="caja-requisitos"><h3 class="otro-campo">Para llevarlo necesitas</h3><ul class="curso-requisitos" id="curso-requisitos"></ul></div>
+      <p class="otro-campo" id="curso-abre"></p>
+      <div id="caja-curso-estado">
+        <label class="fila-interruptor"><span>Ya lo aprobé</span><input type="checkbox" role="switch" class="interruptor" id="curso-aprobado"></label>
+        <div id="caja-curso-nota"><label for="curso-nota">Nota final (opcional)</label><input class="campo" id="curso-nota" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></div>
+        <label class="fila-interruptor" id="fila-elegido"><span>Llevarlo en la próxima matrícula</span><input type="checkbox" role="switch" class="interruptor" id="curso-elegido"></label>
+        <div id="caja-horario">
+          <p>Si tiene tutorías o clases en vivo, pon su horario para ver si choca con otro.</p>
+          <ul class="clases" id="curso-horario"></ul>
+          <button type="button" class="enlace" id="horario-agregar">Agregar horario</button>
+        </div>
+      </div>
+      <details id="caja-curso-datos">
+        <summary>Datos del curso</summary>
+        <label for="curso-nombre">Nombre</label>
+        <input class="campo" id="curso-nombre" type="text" maxlength="100" autocomplete="off">
+        <div class="tres">
+          <div><label for="curso-codigo">Código</label><input class="campo" id="curso-codigo" type="text" maxlength="12" autocomplete="off"></div>
+          <div><label for="curso-creditos">Créditos</label><input class="campo" id="curso-creditos" type="text" inputmode="decimal" maxlength="4" autocomplete="off"></div>
+          <div><label for="curso-bloque">Bloque</label><input class="campo" id="curso-bloque" type="text" maxlength="20" autocomplete="off"></div>
+        </div>
+        <div id="caja-pide"><h3 class="otro-campo">Requisitos</h3><div class="curso-pide" id="curso-pide"></div></div>
+        <button type="button" class="enlace" id="curso-eliminar">Quitar este curso del plan</button>
+      </details>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editor-carrera" aria-labelledby="t-datos-carrera">
+    <form method="dialog" novalidate>
+      <h2 id="t-datos-carrera" tabindex="-1">Datos de la carrera</h2>
+      <label for="datos-nombre">Nombre</label>
+      <input class="campo" id="datos-nombre" type="text" maxlength="80" autocomplete="off">
+      <label class="otro-campo" for="datos-periodo">Los cursos se dan por</label>
+      <select class="campo" id="datos-periodo"><option value="cuatrimestre">Cuatrimestre</option><option value="semestre">Semestre</option><option value="trimestre">Trimestre</option></select>
+      <div class="dos">
+        <div><label for="datos-costo">Costo por curso (₡)</label><input class="campo" id="datos-costo" type="text" inputmode="numeric" maxlength="10" autocomplete="off"></div>
+        <div><label for="datos-otros">Otros pagos (₡)</label><input class="campo" id="datos-otros" type="text" inputmode="numeric" maxlength="10" autocomplete="off"></div>
+      </div>
+      <h3 class="otro-campo">Fechas de matrícula</h3>
+      <ul class="datos-matriculas" id="datos-matriculas"></ul>
+      <button type="button" class="enlace" id="matricula-agregar">Agregar fecha</button>
+      <div class="acciones">
+        <button class="boton boton-fuerte" value="guardar">Guardar</button>
+        <button class="boton boton-suave" value="cancelar">Cancelar</button>
+        <button type="button" class="boton boton-suave" id="carrera-quitar">Quitar plan</button>
       </div>
     </form>
   </dialog>
@@ -736,10 +876,12 @@
   <script src="js/listas.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/semana.js"></script>
+  <script src="js/ano.js"></script>
   <script src="js/universidad.js"></script>
   <script src="js/calificaciones.js"></script>
   <script src="js/plan.js"></script>
   <script src="js/repaso.js"></script>
+  <script src="js/carrera.js"></script>
   <script src="js/calendario.js"></script>
   <script src="js/tudia.js"></script>
   <script src="js/tarjetas.js"></script>
@@ -750,6 +892,7 @@
   <script src="js/actividad.js"></script>
   <script src="js/foco.js"></script>
   <script src="js/hoy.js"></script>
+  <script src="js/rapido.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/app.js"></script>
   <script src="js/instalar.js"></script>

@@ -86,10 +86,11 @@ Mi.notas = (() => {
     espera = setTimeout(guardar, 400);
   }
 
-  $('#nota-nueva').addEventListener('click', () => {
+  function nueva(texto = '') {
     const color = materias().find((m) => m.id === filtro)?.color;
-    abrir({ id: datos.nuevoId(), titulo: '', texto: '', color: datos.COLORES_NOTA.includes(color) ? color : 'violeta', fijada: false, editada: Date.now(), materia: filtro });
-  });
+    abrir({ id: datos.nuevoId(), titulo: '', texto, color: datos.COLORES_NOTA.includes(color) ? color : 'violeta', fijada: false, editada: Date.now(), materia: filtro });
+  }
+  $('#nota-nueva').addEventListener('click', () => nueva());
   $('#nota-materia').addEventListener('change', (ev) => editar({ materia: ev.target.value }));
   $('#buscar').addEventListener('input', pintar);
   $('#nota-titulo').addEventListener('input', (ev) => editar({ titulo: ev.target.value }, true));
@@ -128,5 +129,12 @@ Mi.notas = (() => {
   // Si cierras la app mientras escribes, no se pierde lo último.
   window.addEventListener('pagehide', () => { if (espera) guardar(); });
 
-  return { pintar, filtrar(id) { filtro = id; } };
+  return { pintar, filtrar(id) { filtro = id; },
+    // Desde el botón +: la nota no hereda la materia que estabas viendo.
+    nueva(texto) {
+      if (datos.estado.notas.length >= datos.TOPE_NOTAS) { ui.avisar('Llegaste al máximo de notas.'); return; }
+      if ($('[data-vista="notas"]').hidden) filtro = '';
+      nueva(texto);
+    },
+  };
 })();

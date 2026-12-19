@@ -87,6 +87,9 @@ Mi.calendario = (() => {
       }
     }
     if (ajustes.eventos) {
+      for (const f of Mi.carrera.fechas()) {
+        if (f.fecha >= hoy()) cosas.push({ uid: `matricula-${f.texto.replace(/[^\p{L}\d]+/gu, '-')}`, titulo: f.texto, detalle: f.detalle, enlace: '', fecha: f.fecha, aviso: '1440' });
+      }
       for (const e of datos.estado.eventos) {
         const fecha = primera(e);
         if (!fecha || (!e.repite && e.fecha < hoy())) continue;

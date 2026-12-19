@@ -29,10 +29,15 @@ Mi.hoy = (() => {
     $('#agua-botella').disabled = vasos + 2 > TOPE_VASOS;
   }
 
-  const beber = (cantidad) => cambiarDia((d) => { d.agua = [...(d.agua || []), cantidad]; });
+  function beber(cantidad) {
+    if (sumarAgua(diaVisto()) + cantidad > TOPE_VASOS) return false;
+    cambiarDia((d) => { d.agua = [...(d.agua || []), cantidad]; });
+    return true;
+  }
+  const deshacerAgua = () => cambiarDia((d) => { d.agua = (d.agua || []).slice(0, -1); });
   $('#agua-vaso').addEventListener('click', () => beber(1));
   $('#agua-botella').addEventListener('click', () => beber(2));
-  $('#agua-deshacer').addEventListener('click', () => cambiarDia((d) => { d.agua = (d.agua || []).slice(0, -1); }));
+  $('#agua-deshacer').addEventListener('click', deshacerAgua);
 
   /* ---------- Sueño ---------- */
   const HORAS = 12; // una vuelta completa
@@ -191,6 +196,10 @@ Mi.hoy = (() => {
   }
   return {
     pintar,
+    beber,
+    deshacerAgua,
+    ANIMOS,
+    ponerAnimo(n) { cambiarDia((d) => { d.animo = n; }); },
     // Con la app abierta de un día para otro, las tarjetas empiezan de cero.
     revisarDia() { if (datos.claveHoy() !== clavePintada && arrastre === null) pintar(); },
   };
